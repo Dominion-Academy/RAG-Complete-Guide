@@ -15,6 +15,36 @@ class LLMConfig(BaseSettings):
     MODEL: str = Field(description="Название модели LLM")
 
 
+class SearXNGConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="SEARXNG_", env_file=ROOT_DIR / ".env", extra="ignore")
+
+    BASE_URL: str = Field(default="http://localhost:8080", description="Адрес локального SearXNG")
+
+
+class SerperConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="SERPER_", env_file=ROOT_DIR / ".env", extra="ignore")
+
+    API_KEY: str = Field(default="", description="Ключ API Serper")
+
+
+class TavilyConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="TAVILY_", env_file=ROOT_DIR / ".env", extra="ignore")
+
+    API_KEY: str = Field(default="", description="Ключ API Tavily")
+
+
+class OllamaConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="OLLAMA_", env_file=ROOT_DIR / ".env", extra="ignore")
+
+    API_KEY: str = Field(default="", description="Ключ API Ollama")
+
+
+class FireCrawlConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="FIRECRAWL_", env_file=ROOT_DIR / ".env", extra="ignore")
+
+    API_KEY: str = Field(default="", description="Ключ API FireCrawl")
+
+
 class PostgresConfig(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="POSTGRES_", env_file=ROOT_DIR / ".env", extra="ignore")
 
@@ -32,6 +62,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="", env_file=ROOT_DIR / ".env", extra="ignore")
 
     llm: LLMConfig = LLMConfig()
+    searxng: SearXNGConfig = SearXNGConfig()
+    serper: SerperConfig = SerperConfig()
+    tavily: TavilyConfig = TavilyConfig()
+    ollama: OllamaConfig = OllamaConfig()
+    firecrawl: FireCrawlConfig = FireCrawlConfig()
     postgres: PostgresConfig = PostgresConfig()
 
     HF_TOKEN: str = Field(default="...", description="Токен доступа Hugging Face")

@@ -8,6 +8,7 @@ from src.components.sql_query_executor import UnsafePostgresSQLExecutor
 from src.components.sql_schema_extractors import SEMANTIC_EMBEDDINGS_MODEL, PostgresSQLSemanticContextExtractor
 from src.settings import settings
 
+
 conn = psycopg2.connect(**settings.postgres.connect_kwargs())
 
 try:

@@ -9,6 +9,7 @@ from src.components.embeddings import FastEmbedEmbeddingsModel
 from src.components.sql_schema_extractors import SEMANTIC_EMBEDDINGS_MODEL, SEMANTIC_SCHEMA
 from src.settings import settings
 
+
 CONFIG_PATH = Path(__file__).parent / "semantic_layer.yaml"
 INLINE_VALUES_LIMIT = 10
 
@@ -99,8 +100,7 @@ try:
     for name, table in config["tables"].items():
         columns = ", ".join(f"{column} ({description})" for column, description in table["columns"].items())
         texts.append(
-            f"Таблица: {name}\nОписание: {table['description']}\nКолонки: {columns}\n"
-            f"Синонимы: {', '.join(table['synonyms'])}"
+            f"Таблица: {name}\nОписание: {table['description']}\nКолонки: {columns}\nСинонимы: {', '.join(table['synonyms'])}"
         )
     for name, text, embedding in zip(names, texts, embed(texts)):
         table = config["tables"][name]

@@ -1,7 +1,7 @@
-import re
 from abc import ABC, abstractmethod
 from collections import deque
 from itertools import combinations
+import re
 from uuid import NAMESPACE_URL, uuid5
 
 import numpy as np
@@ -10,6 +10,7 @@ from psycopg2.extensions import connection
 from src.components.embeddings import BaseEmbeddingsModel
 from src.components.knowledge_storage import Document
 from src.components.rerankers import BaseReranker, RRFReranker
+
 
 SEMANTIC_SCHEMA = "semantic_layer"
 SEMANTIC_EMBEDDINGS_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -133,8 +134,7 @@ class PostgresSQLSemanticContextExtractor(PostgresSQLSchemaExtractor):
     @staticmethod
     def _table_documents(rows: list[tuple]) -> list[Document]:
         return [
-            Document(id=uuid5(NAMESPACE_URL, table_name), text=text, metadata={"table": table_name})
-            for table_name, text in rows
+            Document(id=uuid5(NAMESPACE_URL, table_name), text=text, metadata={"table": table_name}) for table_name, text in rows
         ]
 
     # 1. Правила диалекта и стиля
@@ -280,7 +280,9 @@ class PostgresSQLSemanticContextExtractor(PostgresSQLSchemaExtractor):
             (self._inline_values_limit, tables),
         )
         inline_values = dict(rows)
-        self._log(f"[6.1] Все значения колонок с <= {self._inline_values_limit} вариантами ({self._semantic_schema}.column_values):")
+        self._log(
+            f"[6.1] Все значения колонок с <= {self._inline_values_limit} вариантами ({self._semantic_schema}.column_values):"
+        )
         for column, values in inline_values.items():
             self._log(f"{column}: {values}", 1)
         return inline_values

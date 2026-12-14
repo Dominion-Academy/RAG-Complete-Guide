@@ -1,8 +1,7 @@
-import os
-from gqlalchemy import Memgraph, create, match
-from gqlalchemy.models import Node, Field
 from datetime import date
 
+from gqlalchemy import Memgraph, create, match
+from gqlalchemy.models import Field, Node
 from gqlalchemy.query_builders.declarative_base import Operator, Order
 
 
@@ -16,8 +15,10 @@ create(connection=memgraph).node(labels="User", name="Bob").execute()
 
 # Создание связи
 (
-    match(connection=memgraph).node(labels="User", name="Alice", variable="a")
-    .match().node(labels="User", name="Bob", variable="b")
+    match(connection=memgraph)
+    .node(labels="User", name="Alice", variable="a")
+    .match()
+    .node(labels="User", name="Bob", variable="b")
     .create()
     .node(variable="a")
     .to(relationship_type="FRIEND", since=date(year=2026, month=1, day=1))
@@ -34,10 +35,12 @@ create(connection=memgraph).node(labels="User", name="Bob").execute()
     .execute()
 )
 
+
 # Схема для создания Python-объектов
 class User(Node):
     name: str = Field(unique=True, db=memgraph)
     age: int | None = None
+
 
 # Создание узла через User-объект
 nick = User(name="Nick", age=19)
@@ -55,27 +58,19 @@ users = list(
 print(users)
 
 # Удаление узла
-(
-    match(connection=memgraph)
-    .node(labels="User", name="Nick", variable="u")
-    .delete(variable_expressions="u")
-    .execute()
-)
+(match(connection=memgraph).node(labels="User", name="Nick", variable="u").delete(variable_expressions="u").execute())
 
 
 # Удаление отношение
 (
     match(connection=memgraph)
-    .node(labels="User", name="Alice").to(relationship_type="FRIEND", variable="r").node(labels="User")
+    .node(labels="User", name="Alice")
+    .to(relationship_type="FRIEND", variable="r")
+    .node(labels="User")
     .delete(variable_expressions="r")
     .execute()
 )
 
 # Получение оставшихся User-объектов
-users = list(
-    match(connection=memgraph)
-    .node(labels="User", variable="u")
-    .return_("u")
-    .execute()
-)
+users = list(match(connection=memgraph).node(labels="User", variable="u").return_("u").execute())
 print(users)

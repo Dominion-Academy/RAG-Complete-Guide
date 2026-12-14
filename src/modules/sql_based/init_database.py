@@ -1,10 +1,11 @@
-import random
 from datetime import date, datetime, timedelta
+import random
 
 import psycopg2
 from psycopg2.extras import execute_values
 
 from src.settings import settings
+
 
 random.seed(42)
 
@@ -85,9 +86,16 @@ COMMENT ON COLUMN order_items.unit_price IS 'Price of one unit at the moment of 
 """
 
 COUNTRIES = [
-    ("Russia", "Europe"), ("Germany", "Europe"), ("France", "Europe"), ("Spain", "Europe"),
-    ("USA", "North America"), ("Canada", "North America"), ("Japan", "Asia"), ("China", "Asia"),
-    ("Brazil", "South America"), ("Kazakhstan", "Asia"),
+    ("Russia", "Europe"),
+    ("Germany", "Europe"),
+    ("France", "Europe"),
+    ("Spain", "Europe"),
+    ("USA", "North America"),
+    ("Canada", "North America"),
+    ("Japan", "Asia"),
+    ("China", "Asia"),
+    ("Brazil", "South America"),
+    ("Kazakhstan", "Asia"),
 ]
 FIRST_NAMES = ["Ivan", "Anna", "John", "Maria", "Hans", "Claire", "Yuki", "Li", "Carlos", "Aigul", "Olga", "Peter"]
 LAST_NAMES = ["Ivanov", "Smith", "Müller", "Dubois", "Tanaka", "Wang", "Silva", "Petrova", "Garcia", "Brown"]
@@ -171,9 +179,7 @@ def populate(cursor) -> dict[str, int]:
             (order_id, product_id, random.randint(1, 3), product_prices[product_id])
             for product_id in random.sample(list(product_prices), random.randint(1, 4))
         ]
-        execute_values(
-            cursor, "INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES %s", items
-        )
+        execute_values(cursor, "INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES %s", items)
         order_items_count += len(items)
 
         if status != "new":

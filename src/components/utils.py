@@ -2,23 +2,25 @@ from src.components.knowledge_storage import Document
 
 
 def repair_json_string(text: str) -> str:
-    new_text = text[:]
-    if new_text.startswith("```json"):
+    text = text.strip()
+    if text.startswith("```json"):
         text = text[len("```json") :]
-    if new_text.endswith("```"):
+    elif text.startswith("```"):
+        text = text[len("```") :]
+    if text.endswith("```"):
         text = text[: -len("```")]
-    new_text = text.strip()
-    return new_text
+    return text.strip()
 
 
 def repair_cypher_string(text: str) -> str:
-    new_text = text[:]
-    if new_text.startswith("```cypher"):
+    text = text.strip()
+    if text.startswith("```cypher"):
         text = text[len("```cypher") :]
-    if new_text.endswith("```"):
+    elif text.startswith("```"):
+        text = text[len("```") :]
+    if text.endswith("```"):
         text = text[: -len("```")]
-    new_text = text.strip()
-    return new_text
+    return text.strip()
 
 
 def repair_sql_string(text: str) -> str:

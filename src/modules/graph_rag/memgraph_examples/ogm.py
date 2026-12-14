@@ -1,13 +1,17 @@
-from gqlalchemy import Memgraph
-from gqlalchemy.models import Node, Relationship, Field
 from datetime import date
+
+from gqlalchemy import Memgraph
+from gqlalchemy.models import Field, Node, Relationship
+
 
 memgraph = Memgraph(host="127.0.0.1", port=7600, username="memgraph", password="memgraph-password")
 memgraph.execute("MATCH (n) DETACH DELETE n")
 
+
 class User(Node):
     name: str = Field(unique=True, db=memgraph)
     age: int | None = None
+
 
 class Friend(Relationship):
     since: date | None = None

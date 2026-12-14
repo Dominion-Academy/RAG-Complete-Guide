@@ -138,6 +138,15 @@ services:
       - QUICK_CONNECT_MG_HOST=memgraph_core
       - QUICK_CONNECT_MG_PORT=7687
 
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./infra/searxng/settings.yml:/etc/searxng/settings.yml:ro
+
 volumes:
   ollama_data:
   pg_data:
