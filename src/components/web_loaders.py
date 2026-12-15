@@ -78,38 +78,6 @@ class FireCrawlLoader(BaseWebLoader):
         return [document for document in documents if document is not None]
 
 
-class OllamaWebLoader(BaseWebLoader):
-    def __init__(self, api_key: str, timeout: float = 60.0, url_guard: UrlGuard | None = None) -> None:
-        self._client = httpx.Client(
-            base_url="https://ollama.com",
-            headers={"Authorization": f"Bearer {api_key}"},
-            timeout=timeout,
-        )
-        self._url_guard = url_guard
-
-    def _fetch(self, url: str) -> WebDocument | None:
-        if self._url_guard and not self._url_guard.is_allowed(url):
-            return None
-        try:
-            response = self._client.post("/api/web_fetch", json={"url": url})
-        except httpx.HTTPError:
-            return None
-        if response.status_code != 200:
-            return None
-        try:
-            payload = response.json()
-        except ValueError:
-            return None
-        text = payload.get("content") or ""
-        if not text:
-            return None
-        return WebDocument(url=url, title=payload.get("title") or "", text=text)
-
-    def load(self, urls: list[str]) -> list[WebDocument]:
-        documents = [self._fetch(url) for url in urls]
-        return [document for document in documents if document is not None]
-
-
 class FallbackWebLoader(BaseWebLoader):
     def __init__(self, loaders: list[BaseWebLoader], url_guard: UrlGuard | None = None) -> None:
         self._loaders = loaders

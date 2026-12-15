@@ -157,28 +157,6 @@ class TavilySearcher(BaseWebSearcher):
         ]
 
 
-class OllamaWebSearcher(BaseWebSearcher):
-    def __init__(self, api_key: str, timeout: float = 30.0) -> None:
-        self._client = httpx.Client(
-            base_url="https://ollama.com",
-            headers={"Authorization": f"Bearer {api_key}"},
-            timeout=timeout,
-        )
-
-    def _params(self, query: str, options: SearchOptions) -> dict:
-        return {"query": apply_domain_operators(query, options), "max_results": min(options.max_results, 10)}
-
-    def search(self, query: str, options: SearchOptions | None = None) -> list[SearchResult]:
-        options = options or SearchOptions()
-        response = self._client.post("/api/web_search", json=self._params(query, options))
-        response.raise_for_status()
-        return [
-            # Ollama возвращает в content фрагмент страницы, а не полный текст.
-            SearchResult(title=item.get("title", ""), url=item["url"], snippet=item.get("content", ""))
-            for item in response.json().get("results", [])
-        ]
-
-
 class FallbackWebSearcher(BaseWebSearcher):
     def __init__(self, searchers: list[BaseWebSearcher]) -> None:
         self._searchers = searchers

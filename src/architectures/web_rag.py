@@ -1,5 +1,7 @@
-from dataclasses import dataclass
-from datetime import date
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
+from email.utils import parsedate_to_datetime
+import re
 from string import Template
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -61,6 +63,39 @@ def normalize_url(url: str) -> str:
     return urlunsplit((parts.scheme, host, parts.path.rstrip("/"), query, ""))
 
 
+MIN_PUBLISHED_YEAR = 2000
+MAX_PUBLISHED_AGE_YEARS = 15
+
+
+def _parse_published_date(value: str) -> date | None:
+    try:
+        return date.fromisoformat(value[:10])
+    except ValueError:
+        pass
+    try:
+        parsed = parsedate_to_datetime(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return parsed.date() if parsed else None
+
+
+def sanitize_published_at(published_at: str | None, url: str, today: date | None = None) -> str | None:
+    if not published_at:
+        return None
+    today = today or date.today()
+    parsed = _parse_published_date(published_at)
+    if parsed is None:
+        return published_at
+    if parsed > today + timedelta(days=1) or parsed.year < MIN_PUBLISHED_YEAR:
+        return None
+    if today - parsed > timedelta(days=365 * MAX_PUBLISHED_AGE_YEARS):
+        return None
+    url_years = {int(year) for year in re.findall(r"(?<!\d)((?:19|20)\d{2})(?!\d)", url)}
+    if url_years and all(abs(parsed.year - year) > 1 for year in url_years):
+        return None
+    return parsed.isoformat()
+
+
 class WebRAG:
     SYSTEM_PROMPT = Template(
         "You are a useful assistant. Today is $today. "
@@ -108,28 +143,38 @@ class WebRAG:
         print("Plan:", plan)
         results = self._search(plan)
         loaded = {doc.url: doc for doc in self._loader.load([r.url for r in results if not r.content])}
-        return [
+        documents = [
             loaded.get(r.url) or WebDocument(url=r.url, title=r.title, text=r.content or r.snippet, published_at=r.published_at)
             for r in results
         ]
+        return [replace(doc, published_at=sanitize_published_at(doc.published_at, doc.url)) for doc in documents]
 
-    def _format_context(self, documents: list[WebDocument]) -> str:
+    def _format_context(self, documents: list[WebDocument]) -> tuple[str, list[WebDocument]]:
         remaining = self._max_total_chars
         parts = []
-        for i, doc in enumerate(documents, start=1):
+        used_documents = []
+        for doc in documents:
             if remaining <= 0:
                 break
             text = doc.text[: min(self._max_chars_per_page, remaining)]
             if not text:
                 continue
-            parts.append(f"[{i}] {doc.title}\nURL: {doc.url}\nPublished: {doc.published_at or 'unknown'}\n{text}")
+            used_documents.append(doc)
+            lines = [
+                f"[{len(used_documents)}] {doc.title}",
+                f"URL: {doc.url}",
+                f"Published: {doc.published_at or 'unknown'}",
+                text,
+            ]
+            parts.append("\n".join(lines))
             remaining -= len(text)
-        return "\n\n".join(parts)
+        return "\n\n".join(parts), used_documents
 
     def generate(self, query: str) -> WebAnswer:
         documents = self._retrieve(query)
+        context, sources = self._format_context(documents)
         system_prompt = self.SYSTEM_PROMPT.substitute({"today": date.today().isoformat()})
-        user_prompt = self.USER_PROMPT.substitute({"query": query, "context": self._format_context(documents)})
+        user_prompt = self.USER_PROMPT.substitute({"query": query, "context": context})
         messages = [InputMessage(role="system", content=system_prompt), InputMessage(role="user", content=user_prompt)]
         answer = self._llm.generate_answer(messages)
-        return WebAnswer(text=answer.content, sources=documents)
+        return WebAnswer(text=answer.content, sources=sources)

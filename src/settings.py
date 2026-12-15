@@ -33,12 +33,6 @@ class TavilyConfig(BaseSettings):
     API_KEY: str = Field(default="", description="Ключ API Tavily")
 
 
-class OllamaConfig(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="OLLAMA_", env_file=ROOT_DIR / ".env", extra="ignore")
-
-    API_KEY: str = Field(default="", description="Ключ API Ollama")
-
-
 class FireCrawlConfig(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="FIRECRAWL_", env_file=ROOT_DIR / ".env", extra="ignore")
 
@@ -65,7 +59,6 @@ class Settings(BaseSettings):
     searxng: SearXNGConfig = SearXNGConfig()
     serper: SerperConfig = SerperConfig()
     tavily: TavilyConfig = TavilyConfig()
-    ollama: OllamaConfig = OllamaConfig()
     firecrawl: FireCrawlConfig = FireCrawlConfig()
     postgres: PostgresConfig = PostgresConfig()
 

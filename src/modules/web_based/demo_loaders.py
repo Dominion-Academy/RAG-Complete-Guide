@@ -3,7 +3,7 @@ import time
 from src.components.content_extractors import TrafilaturaContentExtractor
 from src.components.page_fetchers import HttpxPageFetcher, PlaywrightPageFetcher
 from src.components.url_guard import UrlGuard
-from src.components.web_loaders import FallbackWebLoader, FireCrawlLoader, OllamaWebLoader, WebLoader
+from src.components.web_loaders import FallbackWebLoader, FireCrawlLoader, WebLoader
 from src.settings import settings
 
 
@@ -23,7 +23,6 @@ loaders = [
         WebLoader(PlaywrightPageFetcher(url_guard=url_guard), TrafilaturaContentExtractor()),
     ),
     ("FireCrawl", FireCrawlLoader(settings.firecrawl.API_KEY, url_guard=url_guard)),
-    ("Ollama web_fetch", OllamaWebLoader(settings.ollama.API_KEY, url_guard=url_guard)),
 ]
 
 for name, loader in loaders:
