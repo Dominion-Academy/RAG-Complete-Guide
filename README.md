@@ -1,6 +1,6 @@
 # RAG Complete Guide
 
-<img width="1210" height="333" alt="image" src="https://github.com/user-attachments/assets/0dfdc50e-f6c2-47ac-b0e5-9b22e9bd144a" />
+<img width="1210" height="333" alt="image" src="https://github.com/user-attachments/assets/b6ba1d7d-7888-4d1d-a4d1-4e1b8c70bfd8" />
 
 
 ## Main topics
