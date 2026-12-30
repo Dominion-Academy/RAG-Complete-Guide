@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, HnswConfigDiff, OptimizersConfigDiff, PointStruct, VectorParams
+from qdrant_client.models import Distance, Filter, HnswConfigDiff, OptimizersConfigDiff, PointStruct, VectorParams
 
 from src.components.embeddings import BaseEmbeddingsModel
 
@@ -20,11 +20,16 @@ class BaseKnowledgeStorage(ABC):
     def add_documents(self, documents: list[Document]) -> None: ...
 
     @abstractmethod
-    def search(self, query: str, limit: int) -> list[Document]: ...
+    def search(self, query: str, limit: int, **kwargs) -> list[Document]: ...
 
 
 class QdrantCollectionKnowledgeStorage(BaseKnowledgeStorage):
-    def __init__(self, embeddings_model: BaseEmbeddingsModel, client: QdrantClient, collection_name: str):
+    def __init__(
+        self,
+        embeddings_model: BaseEmbeddingsModel,
+        client: QdrantClient,
+        collection_name: str,
+    ) -> None:
         self._embeddings_model = embeddings_model
         self._client = client
         self._collection_name = collection_name
@@ -73,12 +78,13 @@ class QdrantCollectionKnowledgeStorage(BaseKnowledgeStorage):
             points=points,
         )
 
-    def search(self, query: str, limit: int) -> list[Document]:
+    def search(self, query: str, limit: int, query_filter: Filter | None = None, **kwargs) -> list[Document]:
         query_embedding = self._embeddings_model.embed_query(query)
         query_embedding_list = query_embedding.tolist()
         response = self._client.query_points(
             collection_name=self._collection_name,
             query=query_embedding_list,
+            query_filter=query_filter,
             limit=limit,
             with_payload=True,
             with_vectors=False,
@@ -87,8 +93,8 @@ class QdrantCollectionKnowledgeStorage(BaseKnowledgeStorage):
 
 
 class SimpleRetriever:
-    def __init__(self, storage: BaseKnowledgeStorage):
+    def __init__(self, storage: BaseKnowledgeStorage) -> None:
         self._storage = storage
 
-    def retrieve(self, query: str, top_k: int) -> list[Document]:
-        return self._storage.search(query, top_k)
+    def retrieve(self, query: str, top_k: int, **kwargs) -> list[Document]:
+        return self._storage.search(query, top_k, **kwargs)

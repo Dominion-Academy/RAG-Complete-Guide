@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from collections import deque
 from itertools import combinations
 import re
-from uuid import NAMESPACE_URL, uuid5
+from uuid import uuid4
 
 import numpy as np
 from psycopg2.extensions import connection
@@ -134,7 +134,7 @@ class PostgresSQLSemanticContextExtractor(PostgresSQLSchemaExtractor):
     @staticmethod
     def _table_documents(rows: list[tuple]) -> list[Document]:
         return [
-            Document(id=uuid5(NAMESPACE_URL, table_name), text=text, metadata={"table": table_name}) for table_name, text in rows
+            Document(id=uuid4(), text=text, metadata={"table": table_name}) for table_name, text in rows
         ]
 
     # 1. Правила диалекта и стиля

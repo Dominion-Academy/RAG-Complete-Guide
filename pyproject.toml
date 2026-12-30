@@ -11,6 +11,7 @@ dependencies = [
     "click>=8.3.3",
     "datasets>=5.0.0",
     "deepeval>=4.1.5",
+    "en-core-web-sm",
     "faiss-cpu>=1.14.3",
     "fastembed>=0.8.0",
     "gqlalchemy>=1.8.0",
@@ -19,12 +20,16 @@ dependencies = [
     "langchain-text-splitters>=1.1.2",
     "milvus-lite>=3.0",
     "mlflow>=3.15.1",
+    "nemoguardrails>=0.25.0",
     "nltk>=3.10.0",
     "numpy>=2.4.6",
     "ollama>=0.6.2",
     "openai>=2.41.0",
     "pgvector>=0.4.2",
     "playwright>=1.66.0",
+    "presidio-analyzer>=2.2.362",
+    "presidio-anonymizer>=2.2.364",
+    "prometheus-client>=0.26.0",
     "psycopg2>=2.9.12",
     "pydantic-settings>=2.14.1",
     "pymilvus[milvus-lite]>=3.0.0",
@@ -34,6 +39,7 @@ dependencies = [
     "ragas==0.3.9",
     "rank-bm25>=0.2.2",
     "rapidfuzz>=3.14.5",
+    "redisvl>=0.35.0",
     "ruff>=0.15.16",
     "sqlite-vec>=0.1.9",
     "trafilatura>=2.4.0",
@@ -125,3 +131,6 @@ known-third-party = ["pydantic", "sqlalchemy", "fastapi"]
 lines-after-imports = 2
 force-sort-within-sections = true
 combine-as-imports = true
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
