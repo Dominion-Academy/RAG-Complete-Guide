@@ -1,0 +1,27 @@
+---
+const isRu = Astro.locals.starlightRoute.lang === 'ru';
+const stats = isRu
+  ? [
+      ['21', 'тема'],
+      ['44', 'страницы'],
+      ['RU / EN', 'языка'],
+      ['Python 3.12', 'примеры'],
+    ]
+  : [
+      ['21', 'topics'],
+      ['44', 'pages'],
+      ['EN / RU', 'languages'],
+      ['Python 3.12', 'examples'],
+    ];
+---
+
+<section class="rag-stats" aria-label={isRu ? 'Факты о гиде' : 'Guide facts'}>
+  {
+    stats.map(([value, label]) => (
+      <div class="rag-stats__item">
+        <span class="rag-stats__value">{value}</span>
+        <span class="rag-stats__label">{label}</span>
+      </div>
+    ))
+  }
+</section>

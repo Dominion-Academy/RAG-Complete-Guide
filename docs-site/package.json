@@ -1,0 +1,25 @@
+{
+  "name": "rag-complete-guide-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "postbuild": "npm run check:links",
+    "preview": "astro preview",
+    "check:links": "node scripts/check-relative-links.mjs"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/sitemap": "^3.7.8",
+    "@astrojs/starlight": "^0.43.4",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource/archivo-black": "^6.0.1",
+    "astro": "^7.5.5",
+    "pele": "^1.13.0"
+  },
+  "devDependencies": {
+    "starlight-links-validator": "^0.27.2"
+  }
+}

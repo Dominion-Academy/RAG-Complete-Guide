@@ -1,0 +1,65 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
+
+const route = Astro.locals.starlightRoute;
+const hero = route.entry.data.hero;
+const isRu = route.lang === 'ru';
+const title = hero?.title ?? 'RAG Complete Guide';
+const tagline = hero?.tagline ?? '';
+const actions = hero?.actions ?? [];
+
+const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
+const localizedHref = (href: string) => {
+  if (/^(https?:|mailto:|#)/.test(href)) return href;
+  return `${base}${isRu ? 'ru/' : ''}${href.replace(/^\.?\//, '')}`;
+};
+
+const logoAlt = isRu
+  ? 'RAG Complete Guide: гравюрный слон под крупной надписью RAG'
+  : 'RAG Complete Guide: an engraved elephant below the large letters RAG';
+---
+
+<section class="rag-hero" aria-labelledby="rag-hero-title">
+  <div class="rag-hero__copy">
+    <p class="rag-eyebrow">{isRu ? 'Открытый гид · Python · RU / EN' : 'Open guide · Python · EN / RU'}</p>
+    <h1 class="rag-hero__title" id="rag-hero-title">{title}</h1>
+    {tagline && <p class="rag-hero__tagline">{tagline}</p>}
+    {
+      actions.length > 0 && (
+        <div class="rag-hero__actions">
+          {actions.map((action) => (
+            <a
+              class:list={['rag-button', action.variant === 'minimal' ? 'rag-button--ghost' : 'rag-button--solid']}
+              href={localizedHref(action.link)}
+              {...action.attrs}
+            >
+              <span>{action.text}</span>
+              <span class="rag-button__arrow" aria-hidden="true">
+                {action.icon === 'external' ? '↗' : '→'}
+              </span>
+            </a>
+          ))}
+        </div>
+      )
+    }
+  </div>
+  <div class="rag-hero__art">
+    <figure class="rag-hero__poster">
+      <Image
+        src={logo}
+        alt={logoAlt}
+        widths={[360, 540, 720, 800]}
+        sizes="(max-width: 50rem) 82vw, 420px"
+        quality={90}
+        loading="eager"
+        fetchpriority="high"
+        class="rag-hero__logo"
+      />
+      <figcaption class="rag-hero__caption">
+        <span>RAG</span>
+        <span>Retrieval-Augmented Generation</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>

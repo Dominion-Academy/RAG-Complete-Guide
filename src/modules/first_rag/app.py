@@ -1,16 +1,14 @@
 from collections import defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 from string import Template
-from typing import TYPE_CHECKING, Self
+from typing import Self
 
 import asyncclick as click
 
 from src.components.llm import InputMessage, OpenAILikeLLM
 from src.settings import DATASETS_DIR, settings
 
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 DATASET_DIR = DATASETS_DIR / "qi_lir_news"
 
