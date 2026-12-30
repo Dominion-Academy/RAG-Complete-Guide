@@ -157,6 +157,49 @@ class TavilySearcher(BaseWebSearcher):
         ]
 
 
+class TinyFishSearcher(BaseWebSearcher):
+    TIME_RANGES = {"day": 1440, "week": 10080, "month": 43200, "year": 525600}
+
+    def __init__(self, api_key: str, timeout: float = 30.0) -> None:
+        self._client = httpx.Client(
+            base_url="https://api.search.tinyfish.ai",
+            headers={"X-API-Key": api_key},
+            timeout=timeout,
+        )
+
+    def _params(self, query: str, options: SearchOptions) -> dict:
+        params = {
+            "query": query,
+            "domain_type": "news" if options.topic == "news" else "web",
+        }
+        if options.include_domains:
+            params["include_domains"] = ",".join(options.include_domains)
+        if options.exclude_domains:
+            params["exclude_domains"] = ",".join(options.exclude_domains)
+        if options.time_range:
+            params["recency_minutes"] = self.TIME_RANGES[options.time_range]
+        if options.language:
+            params["language"] = options.language
+        if options.country:
+            params["location"] = options.country.upper()
+        return params
+
+    def search(self, query: str, options: SearchOptions | None = None) -> list[SearchResult]:
+        options = options or SearchOptions()
+        response = self._client.get("/", params=self._params(query, options))
+        response.raise_for_status()
+        return [
+            SearchResult(
+                title=item.get("title", ""),
+                url=item["url"],
+                snippet=item.get("snippet", ""),
+                content=None,
+                published_at=item.get("date"),
+            )
+            for item in response.json().get("results", [])[: options.max_results]
+        ]
+
+
 class FallbackWebSearcher(BaseWebSearcher):
     def __init__(self, searchers: list[BaseWebSearcher]) -> None:
         self._searchers = searchers

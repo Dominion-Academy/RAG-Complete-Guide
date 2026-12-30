@@ -33,6 +33,12 @@ class TavilyConfig(BaseSettings):
     API_KEY: str = Field(default="", description="Ключ API Tavily")
 
 
+class TinyFishConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="TINYFISH_", env_file=ROOT_DIR / ".env", extra="ignore")
+
+    API_KEY: str = Field(default="", description="Ключ API TinyFish")
+
+
 class FireCrawlConfig(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="FIRECRAWL_", env_file=ROOT_DIR / ".env", extra="ignore")
 
@@ -52,6 +58,15 @@ class PostgresConfig(BaseSettings):
         return {"host": self.HOST, "port": self.PORT, "user": self.USER, "password": self.PASSWORD, "dbname": self.DB}
 
 
+class ProductionConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="PRODUCTION_", env_file=ROOT_DIR / ".env", extra="ignore")
+
+    REDIS_URL: str = Field(default="redis://localhost:6380/0", description="Адрес Redis Stack для кэша и истории чатов")
+    MLFLOW_TRACKING_URI: str = Field(default="http://localhost:5000", description="Адрес MLflow для трейсинга")
+    MLFLOW_EXPERIMENT: str = Field(default="production-rag", description="Эксперимент MLflow для трейсов")
+    METRICS_PORT: int = Field(default=8002, description="Порт HTTP-эндпоинта /metrics")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="", env_file=ROOT_DIR / ".env", extra="ignore")
 
@@ -59,8 +74,10 @@ class Settings(BaseSettings):
     searxng: SearXNGConfig = SearXNGConfig()
     serper: SerperConfig = SerperConfig()
     tavily: TavilyConfig = TavilyConfig()
+    tinyfish: TinyFishConfig = TinyFishConfig()
     firecrawl: FireCrawlConfig = FireCrawlConfig()
     postgres: PostgresConfig = PostgresConfig()
+    production: ProductionConfig = ProductionConfig()
 
     HF_TOKEN: str = Field(default="...", description="Токен доступа Hugging Face")
 
