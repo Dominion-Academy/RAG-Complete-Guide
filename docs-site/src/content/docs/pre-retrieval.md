@@ -1,6 +1,6 @@
 ---
 title: "Query rewriting for RAG: Multi Query, Step Back and HyDE"
-description: "Learn three query transformation techniques for RAG, Multi Query Rewriting, Step Back Prompting and HyDE, and run their examples on a sample query."
+description: "Learn query transformation techniques for RAG, Multi Query Rewriting, Step Back Prompting, HyDE and query decomposition, and run their examples."
 ---
 
 A user question is not always a good search query. It may be too short, use different words from the documents, or ask about a detail while the answer requires general context. Query transformation rewrites the question before retrieval. The examples in this section use an LLM for rewriting and print the transformed queries.
@@ -13,6 +13,18 @@ A user question is not always a good search query. It may be too short, use diff
 
 All three demos use the query "What is the Berry Export Summary 2028 and what is its purpose?" and need `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env`.
 
+## Query decomposition
+
+A compound question such as "compare phone A and phone B by price, camera and reviews" does not improve much from paraphrasing: it contains several information needs. Query decomposition splits it into simple sub-queries, for example "phone A specifications", "phone A price", "phone A reviews" and the same for phone B. Each sub-query is searched separately and the chunks are merged before generation.
+
+Adding domain words to a sub-query ("price", "specifications", "reviews") also pulls in different kinds of useful chunks. Decomposition is another LLM call, so it costs tokens and adds latency; small or simple questions do not need it. The repository implements the three rewriters above as separate components; decomposition can be built in the same way, but combining several rewrites in one prompt makes testing harder.
+
+## Other query-time moves
+
+- **Route the query.** Ask an LLM whether the knowledge base is needed at all before searching; the [Adaptive RAG](../meta-architectures/adaptive-rag/) example uses this pattern.
+- **Extract metadata filters.** List allowed fields and values in the prompt and let the model return only filters explicitly mentioned in the question; see [Metadata extraction and filtering](../metadata/).
+- **Combine techniques.** Multi-query, step-back and HyDE can run in the same pipeline, though each extra call adds cost; test one change at a time.
+
 ## Run the examples
 
 ```bash
@@ -21,7 +33,7 @@ uv run python -m src.modules.vector_search.pre_retrieval.step_back_prompting
 uv run python -m src.modules.vector_search.pre_retrieval.hyde
 ```
 
-The first command prints several alternative queries, the second prints one broader question, and the third prints a generated passage. No vector database or Docker service is needed.
+The first command prints several alternative queries, the second prints one broader question, and the third prints a generated passage. No vector database or Docker service is needed. The JSON-based rewriter passes the LLM response through `repair_json_string` before parsing, because the answer may contain extra text or broken formatting.
 
 ## Source files
 

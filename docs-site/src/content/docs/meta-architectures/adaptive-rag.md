@@ -1,16 +1,32 @@
 ---
-title: "Adaptive RAG: choosing a strategy per query"
-description: "Learn how Adaptive RAG routes each question to direct answering or vector search, and run the router demo on two questions."
+title: "Adaptive RAG: routing queries to search or direct answers"
+description: "Learn how Adaptive RAG routes each question to direct answering or vector search, how the router falls back safely, and run the demo on two questions."
 ---
 
-Not every question needs retrieval. Adaptive RAG adds a router in front of the pipeline: a small LLM call classifies the question and chooses a route before answering.
+Not every question needs retrieval. Adaptive RAG adds a router before generation: an LLM call classifies the question and chooses a strategy. A question like "2 + 2" can be answered directly without searching documents, while a question about company history should go through retrieval.
 
-## Routes
+```mermaid
+flowchart LR
+  Q["Question"] --> R{"QueryRouter"}
+  R -- "no_retrieval" --> D["LLM answers directly"]
+  R -- "vector_search" --> S["Retrieve top-k chunks"]
+  S --> G["LLM answers from context"]
+  D --> A["Answer"]
+  G --> A
+```
 
-`QueryRouter` in `src/meta_architectures/adaptive_rag.py` chooses between two routes: `no_retrieval` and `vector_search`. It returns a JSON object with `route` and `reason`. If the response cannot be parsed or the route is unknown, the router falls back to `vector_search`.
+## Routes and router
 
-- `no_retrieval`: the model answers directly without searching documents. This is enough for simple questions like "Сколько будет 2 + 2?".
-- `vector_search`: `AdaptiveRAG` retrieves documents from the helpdesk collection, builds a context limited by `max_chars` and answers using only that context.
+`QueryRouter` in `src/meta_architectures/adaptive_rag.py` chooses between two routes: `no_retrieval` and `vector_search`. It returns JSON with fields `route` and `reason`:
+
+```json
+{"route": "vector_search", "reason": "The question needs the AI HelpDesk knowledge base."}
+```
+
+- `no_retrieval`: the model answers directly without documents. This fits greetings, small talk and general questions like "Сколько будет 2 + 2?".
+- `vector_search`: `AdaptiveRAG` retrieves documents from the helpdesk collection, builds a context limited by `max_chars=8000` and answers using only that context. `top_k=5` and `max_chars=8000` are the defaults.
+
+If the response cannot be parsed or the route is unknown, the router falls back to `vector_search` and writes a fallback reason. The choice is deliberate: an unnecessary search costs tokens and time, while answering a document question from model memory risks a wrong answer. The router is still an LLM and can make a mistake in either direction; test it on a labeled set of questions before relying on it. To add another route, extend `QueryRouter.ROUTES`, describe it in the routing prompt and handle it in `AdaptiveRAG`.
 
 ## Run the demo
 
@@ -18,7 +34,7 @@ Not every question needs retrieval. Adaptive RAG adds a router in front of the p
 uv run python -m src.modules.meta_architectures.adaptive_rag
 ```
 
-The demo asks the router two questions and prints `Маршрут`, `Причина`, number of documents and the answer for each. For a simple arithmetic question you should see `no_retrieval` with zero documents; for a question about AI HelpDesk you should see `vector_search` with retrieved documents. The demo needs Qdrant (`docker compose up -d qdrant`) and LLM credentials in `.env`; the first run also loads the embedding model.
+The demo asks two questions and prints `Маршрут`, `Причина`, number of documents and the answer for each. For a simple arithmetic question you should see `no_retrieval` with zero documents; for "Кто основал компанию и в каком году?" you should see `vector_search` with retrieved documents. The demo needs Qdrant (`docker compose up -d qdrant`) and LLM credentials in `.env`; the first run also loads the embedding model.
 
 ## Source files
 

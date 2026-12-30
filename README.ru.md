@@ -4,13 +4,13 @@
 
 <img width="1210" height="333" alt="image" src="https://github.com/user-attachments/assets/b6ba1d7d-7888-4d1d-a4d1-4e1b8c70bfd8" />
 
-Открытый практический гид по Retrieval-Augmented Generation (RAG) с запускаемыми примерами на Python.
+Открытый практический курс по Retrieval-Augmented Generation (RAG) с запускаемыми примерами на Python.
 
-Полная версия гида: https://dominion-academy.github.io/RAG-Complete-Guide/ru/
+Полная версия курса: https://dominion-academy.github.io/RAG-Complete-Guide/ru/
 
 ## Что такое RAG?
 
-Retrieval-Augmented Generation — способ отвечать на вопросы с помощью языковой модели по документам, на которых она не обучалась. Система находит подходящие фрагменты во внешнем источнике, добавляет их в промпт как контекст и просит модель ответить по этому контексту. Гид начинается с минимального поиска по n-граммам, а затем разбирает эмбеддинги, векторные базы, оценку качества, Graph RAG, SQL RAG, Web RAG и мета-архитектуры: Adaptive, Corrective, Iterative, Agentic и Self-RAG.
+Retrieval-Augmented Generation — способ отвечать на вопросы с помощью языковой модели по документам, на которых она не обучалась. Система находит подходящие фрагменты во внешнем источнике, добавляет их в промпт как контекст и просит модель ответить по этому контексту. Курс начинается с минимального поиска по n-граммам, а затем разбирает эмбеддинги, векторные базы, оценку качества, Graph RAG, SQL RAG, Web RAG и мета-архитектуры: Adaptive, Corrective, Iterative, Agentic и Self-RAG.
 
 Начните с [что такое RAG](https://dominion-academy.github.io/RAG-Complete-Guide/ru/what-is-rag/) или сразу переходите к [быстрому старту](https://dominion-academy.github.io/RAG-Complete-Guide/ru/quickstart/).
 
@@ -45,9 +45,9 @@ uv run python -m src.modules.first_rag.app -n 3 -k 2 --query "Почему сп�
 docker compose up -d qdrant
 ```
 
-## Карта гида и кода
+## Карта курса и кода
 
-| Модуль | Тема | Гид | Примеры кода |
+| Модуль | Тема | Курс | Примеры кода |
 |---|---|---|---|
 | **1. Введение** | Первый RAG на n-граммах | [Первый RAG](https://dominion-academy.github.io/RAG-Complete-Guide/ru/first-rag/) | [Первый RAG на n-граммах](src/modules/first_rag/readme.md) |
 | **2. Векторный RAG** | Эмбеддинги BERT | [Эмбеддинги](https://dominion-academy.github.io/RAG-Complete-Guide/ru/embeddings/) | [Transformers](src/modules/vector_search/bert_embeddings/transformers_usage.py), [Sentence Transformers](src/modules/vector_search/bert_embeddings/sentence_transformers_usage.py), [FastEmbed](src/modules/vector_search/bert_embeddings/fastembed_usage.py), [Ollama](src/modules/vector_search/bert_embeddings/ollama_usage.py) |

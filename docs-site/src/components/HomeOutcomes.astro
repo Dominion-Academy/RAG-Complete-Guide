@@ -1,0 +1,103 @@
+---
+const isRu = Astro.locals.starlightRoute.lang === 'ru';
+
+const items = isRu
+  ? [
+      {
+        title: 'Собирать RAG-пайплайн с нуля',
+        desc: 'Резать документы на чанки, получать эмбеддинги через FastEmbed, хранить векторы в Qdrant и передавать найденный контекст в промпт.',
+      },
+      {
+        title: 'Настраивать поиск и реранкинг',
+        desc: 'Сравнивать семантический поиск, BM25, SPLADE и гибридные схемы, переписывать запрос через Multi Query, Step Back и HyDE, фильтровать по метаданным и переранжировать выдачу.',
+      },
+      {
+        title: 'Оценивать качество на датасетах',
+        desc: 'Собирать golden и synthetic датасеты, считать метрики контекста и ответа в RAGAS, DeepEval и MLflow и сравнивать эксперименты с разным top-k.',
+      },
+      {
+        title: 'Строить Graph RAG и SQL RAG',
+        desc: 'Извлекать сущности и связи в Neo4j и Memgraph, писать Cypher, описывать бизнес-метрики в semantic layer PostgreSQL и безопасно выполнять сгенерированный SQL.',
+      },
+      {
+        title: 'Делать Web RAG с проверкой источников',
+        desc: 'Планировать запросы и искать через SearXNG, Serper, Tavily или TinyFish, загружать страницы через httpx и Playwright, извлекать основной текст и защищать пайплайн от SSRF и промпт-инъекций.',
+      },
+      {
+        title: 'Доводить RAG до production',
+        desc: 'Добавлять адаптивные и корректирующие циклы, семантический кэш RedisVL, историю диалога, ACL, маскирование PII через Presidio, guardrails, повторы, метрики Prometheus и трейсы MLflow.',
+      },
+    ]
+  : [
+      {
+        title: 'Build a RAG pipeline from scratch',
+        desc: 'Split documents into chunks, embed them with FastEmbed, store vectors in Qdrant and pass retrieved context into the prompt.',
+      },
+      {
+        title: 'Tune retrieval and reranking',
+        desc: 'Compare semantic search, BM25, SPLADE and hybrid retrieval, rewrite queries with Multi Query, Step Back and HyDE, filter by metadata and rerank results.',
+      },
+      {
+        title: 'Evaluate quality on datasets',
+        desc: 'Build golden and synthetic datasets, compute context and answer metrics in RAGAS, DeepEval and MLflow, and compare experiments with different top-k values.',
+      },
+      {
+        title: 'Build Graph RAG and SQL RAG',
+        desc: 'Extract entities and relationships into Neo4j and Memgraph, write Cypher, define business metrics in a PostgreSQL semantic layer and execute generated SQL safely.',
+      },
+      {
+        title: 'Build Web RAG with source checks',
+        desc: 'Plan queries and search via SearXNG, Serper, Tavily or TinyFish, fetch pages with httpx and Playwright, extract main text and protect the pipeline from SSRF and prompt injection.',
+      },
+      {
+        title: 'Take RAG to production',
+        desc: 'Add adaptive and corrective loops, RedisVL semantic caching, dialog history, ACL, PII masking with Presidio, guardrails, retries, Prometheus metrics and MLflow traces.',
+      },
+    ];
+
+const copy = isRu
+  ? {
+      eyebrow: 'Результат',
+      heading: 'Чему научитесь',
+      intro: 'От первого поиска по n-граммам до оценки качества и production-практик.',
+    }
+  : {
+      eyebrow: 'Outcomes',
+      heading: "What you'll learn",
+      intro: 'From the first n-gram retriever to evaluation and production practices.',
+    };
+---
+
+<section class="rag-outcomes" aria-labelledby="rag-outcomes-title">
+  <div class="rag-section-head">
+    <p class="rag-eyebrow">{copy.eyebrow}</p>
+    <h2 class="rag-section-title" id="rag-outcomes-title">{copy.heading}</h2>
+    <p class="rag-section-intro">{copy.intro}</p>
+  </div>
+  <ul class="rag-outcomes__grid">
+    {
+      items.map((item) => (
+        <li class="rag-outcome">
+          <span class="rag-outcome__mark" aria-hidden="true">
+            <svg
+              viewBox="0 0 20 20"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 10.5l3.5 3.5L16 5.5" />
+            </svg>
+          </span>
+          <div>
+            <h3 class="rag-outcome__title">{item.title}</h3>
+            <p class="rag-outcome__desc">{item.desc}</p>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</section>

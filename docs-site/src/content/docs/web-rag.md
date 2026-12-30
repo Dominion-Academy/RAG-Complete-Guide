@@ -1,9 +1,9 @@
 ---
-title: "Web RAG: searching the web for RAG in Python"
-description: "Build RAG over live web search: plan queries, search with SearXNG, fetch and extract pages, re-rank chunks and run snippet, full and release radar pipelines."
+title: "Web RAG: live search, page extraction and cited answers"
+description: "Build RAG over live web search: plan queries, search with SearXNG, Serper or Tavily, fetch and extract pages safely, rank chunks and run three pipelines."
 ---
 
-Web RAG answers questions from the live internet. The system plans search queries, finds pages, extracts clean text, selects relevant fragments and passes them to an LLM with links to the sources. This page walks through the components in `src/modules/web_based/` and the three pipelines built from them.
+Web RAG answers questions from the live internet. The system plans search queries, finds pages, extracts clean text, selects relevant fragments and passes them to an LLM with numbered sources and dates. It costs more than search over a local vector index: each question makes extra LLM and search calls and loads real pages. The reward is freshness and facts that are absent from a static knowledge base.
 
 ## Preparation
 
@@ -14,16 +14,34 @@ docker compose up -d searxng
 uv run playwright install chromium
 ```
 
-Set `SEARXNG_BASE_URL=http://localhost:8080` in `.env`. The demos also use the usual `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY`; optional providers are `SERPER_API_KEY` for the search planner, `TAVILY_API_KEY` for the fallback searcher and `FIRECRAWL_API_KEY` for the FireCrawl loader. Examples that fetch real URLs need internet access.
+Set `SEARXNG_BASE_URL=http://localhost:8080` in `.env`. The demos also use `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY`; optional keys are `SERPER_API_KEY` for the search planner demo, `TAVILY_API_KEY` for the fallback searcher, `FIRECRAWL_API_KEY` for the FireCrawl loader and `TINYFISH_API_KEY` for `TinyFishSearcher`. Examples that fetch real URLs need internet access.
 
-## Components
+`infra/searxng/settings.yml` turns on JSON output with `search.formats: [html, json]` and disables the bot limiter (`limiter: false`) for the single local client. Without `json` in formats, a request with `format=json` returns `403 Forbidden`. Check the service with `http://localhost:8080/search?q=python&format=json`.
 
-- **Search planner** (`search_planner.py`) asks `LLMSearchPlanner` to turn a question into several search queries and options, then runs them through `SerperSearcher`. It prints the plan and the result URLs with publication dates. Needs `SERPER_API_KEY` and an LLM key.
-- **Page fetchers** (`demo_fetchers.py`) fetch several URLs with `HttpxPageFetcher` and `UrlGuard`, printing status codes, final URLs and HTML sizes. It includes a 404 page and a PDF to show how failures look.
-- **Content extractors** (`compare_extractors.py`) compare `BS4ContentExtractor` and `TrafilaturaContentExtractor` on the Python documentation page: both return text, and the script prints text length and a preview.
-- **Web loaders** (`demo_loaders.py`) combine fetchers and extractors into `WebLoader`, tries `FireCrawlLoader` and shows `FallbackWebLoader`, which tries loaders in order until one succeeds.
-- **Playwright** (`demo_playwright.py`) compares httpx and Playwright on `quotes.toscrape.com/js/`. The page is rendered by JavaScript: httpx receives little text, Playwright renders the page before extraction.
-- **Chunk rerank** (`chunk_rerank.py`) fetches the Python 3.13 "What's new" page, splits it into 1500-character chunks with 150 characters of overlap, ranks chunks with BM25 for the query "mobile platforms support" and builds an 8000-character context from the best chunks. In a run the terms `mobile platforms`, `Android` and `iOS` are present in the selected context, while `mobile platforms` is missing from the first 8000 characters of the page.
+## How the pipeline works
+
+```mermaid
+flowchart LR
+  Q["Question"] --> P["LLMSearchPlanner"]
+  P --> S["Web searcher"]
+  S --> D["URL normalization and dedup"]
+  D --> L["FallbackWebLoader"]
+  L --> T["Clean page text"]
+  T --> C["Numbered context"]
+  C --> G["LLM answer"]
+  G --> A["Answer with sources"]
+```
+
+`WebRAG` combines four parts: a search planner turns the question into queries and search options; a searcher returns URLs, snippets and dates; a loader fetches pages and extracts clean text; the answer generator builds a numbered context within a character budget and asks the LLM to cite sources. Tavily can return full page text in `raw_content`, so those results skip fetching. Publication dates pass through sanitization, and only documents that actually enter the context appear in `answer.sources`.
+
+## Explore the module
+
+- [Search providers and query planning](./search/): SearXNG, Serper, Tavily and TinyFish, `SearchOptions`, freshness, language, domains and `LLMSearchPlanner`.
+- [Page fetching and content extraction](./extraction/): httpx and Playwright fetchers, BeautifulSoup and Trafilatura, FireCrawl, fallback loaders, `min_text_chars` and chunk reranking.
+- [Pipelines and demos](./pipelines/): Snippet Web RAG, the full `WebRAG` budget and prompts, Release Radar, commands and expected output.
+- [Security and untrusted pages](./security/): SSRF protection with `UrlGuard`, redirects, DNS rebinding, robots.txt, private queries and prompt injection.
+
+## Commands
 
 ```bash
 uv run python -m src.modules.web_based.search_planner
@@ -32,41 +50,15 @@ uv run python -m src.modules.web_based.compare_extractors
 uv run python -m src.modules.web_based.demo_playwright
 uv run python -m src.modules.web_based.demo_loaders
 uv run python -m src.modules.web_based.chunk_rerank
-```
-
-## Pipelines
-
-- **Snippet Web RAG** (`snippet_web_rag.py`) uses `SnippetWebRAG`: SearXNG returns titles, URLs and snippets, and the LLM answers from the snippets without loading full pages. Fast, but limited to what search snippets contain.
-- **Web RAG** (`web_rag.py`) is the full pipeline: `LLMSearchPlanner` plans queries, `FallbackWebSearcher` tries SearXNG and Tavily, `FallbackWebLoader` tries httpx with Trafilatura, Playwright with Trafilatura and FireCrawl, and `WebRAG` produces an answer with numbered sources.
-- **Release Radar** (`release_radar.py`) uses `SimpleReleaseRadar` to answer questions about recent releases and news. The system prompt includes today's date and asks the model to cite sources as `[1]`, `[2]` and to admit when the results do not contain the answer.
-
-```bash
 uv run python -m src.modules.web_based.snippet_web_rag
 uv run python -m src.modules.web_based.web_rag
 uv run python -m src.modules.web_based.release_radar
 ```
 
-The pipelines need a running SearXNG and LLM credentials. Tavily and FireCrawl are optional fallbacks: without their keys the pipeline still works through SearXNG and httpx. `WebRAG` and `Release Radar` print `Ответ:` followed by a numbered source list; `SnippetWebRAG` prints numbered URLs before generating the answer, and `snippet_web_rag.py` prints only `Ответ:`.
-
 ## Source files
 
-- [search_planner.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/search_planner.py)
-- [compare_extractors.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/compare_extractors.py)
-- [demo_fetchers.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/demo_fetchers.py)
-- [demo_loaders.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/demo_loaders.py)
-- [demo_playwright.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/demo_playwright.py)
-- [chunk_rerank.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/chunk_rerank.py)
-- [snippet_web_rag.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/snippet_web_rag.py)
-- [web_rag.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/web_rag.py)
-- [release_radar.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/release_radar.py)
-- [requirements.md](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/requirements.md)
 - [src/architectures/web_rag.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/architectures/web_rag.py)
-- [src/components/search_planners.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/components/search_planners.py)
-- [src/components/content_extractors.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/components/content_extractors.py)
-- [src/components/page_fetchers.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/components/page_fetchers.py)
-- [src/components/web_loaders.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/components/web_loaders.py)
-- [src/components/url_guard.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/components/url_guard.py)
-- [src/components/web_searchers.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/components/web_searchers.py)
+- [src/modules/web_based/web_rag.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/web_based/web_rag.py)
 
 ## Where to go next
 

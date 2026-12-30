@@ -1,9 +1,41 @@
 ---
-title: "Graph RAG with Neo4j and Memgraph"
-description: "Use a knowledge graph for RAG: extract entities and relationships, inspect the graph schema, generate Cypher queries and answer questions with Neo4j and Memgraph."
+title: "Graph RAG with Neo4j and Memgraph: graphs for retrieval"
+description: "Use a knowledge graph for RAG: model entities and relationships, generate Cypher with an LLM, build a graph from text and answer multi-hop questions."
 ---
 
-Graph RAG stores knowledge as nodes and relationships instead of flat text chunks. A graph database can answer questions that require following links: who works at which company, which event happened in which city, which object belongs to which person. The pipeline extracts a schema from the graph, asks an LLM to write a Cypher query for the question, runs the query and passes the result back to the LLM as context.
+Vector search finds chunks that look similar to a question. It does not follow relationships: which companies in one fund are linked to lawsuits against companies in another, how a person's role changed from March to September, or which risks appear across every 2024 report. Graph RAG stores knowledge as nodes and typed relationships and answers such questions by traversing the graph.
+
+A graph is worth the cost when a domain has many named entities and relationships, questions need multiple hops or corpus-wide aggregation, and the chain of facts should be explainable. For local questions answerable from one passage, a small document set or a tight extraction budget, vector search is simpler and cheaper. Designing a graph schema is expert work: changing node types and relationship names later is harder than re-indexing flat chunks, and extracted entities need deduplication.
+
+## Graph basics and knowledge graphs
+
+A graph has **nodes** (vertices) and **edges** (relationships). Edges can be directed; the repo works mostly with directed graphs. A **knowledge graph** is a directed attributed graph: nodes carry a label (type) and properties, edges have a relationship type and optional properties. A fact is written as a triple:
+
+```text
+(Alice) -[WORKS_AT {since: 2020}]-> (Acme)
+```
+
+The course uses the POLE+O entity types: **Person**, **Organization**, **Location**, **Event** and **Object**. The repository's extractor follows the same set in its Pydantic schema. Relationships are domain-specific: the helpdesk graph uses `IS_MEMBER_OF`, `IS_PART_OF`, `LOCATED_AT`, `PARTICIPATED_IN`, `INVOLVED_IN` and `OWNED_BY`.
+
+Two practical problems appear when a graph is built from text. Different spellings of one entity must be merged (**entity resolution**), and an LLM asked to extract entities from too many documents at once tends to lose details, so documents are usually processed separately and linked afterwards.
+
+## How GraphRAG works
+
+```mermaid
+flowchart LR
+  Q["Question"] --> G["LLM writes Cypher"]
+  S["Graph schema"] --> G
+  G --> DB["Neo4j or Memgraph"]
+  DB --> R["Query records"]
+  Q --> R2["Question and records"]
+  R --> R2
+  R2 --> L["LLM writes answer"]
+  L --> A["Answer"]
+```
+
+The pipeline extracts a schema from the graph, asks an LLM to write a Cypher query for the question, runs the query and passes the returned records back to the LLM as context. That is two LLM calls: Text2Cypher and the final answer.
+
+The Text2Cypher prompt includes the question and the current schema, and the model is told to use only the provided node labels, relationship types and properties. In `GraphRAG._retrieve`, the generated query is repaired, printed as `CYPHER:` and sent directly to the executor. It is not validated and not restricted to read-only queries, so use a local training database. The records become `str(records)` in the final user prompt. `Neo4jSchemaExtractor` gets labels and properties through `db.schema.nodeTypeProperties()` and `db.schema.relTypeProperties()`; it keeps the first reported property type for each property.
 
 ## Services and ports
 
@@ -14,45 +46,14 @@ docker compose up -d neo4j
 docker compose up -d memgraph_core memgraph_lab
 ```
 
-## Neo4j examples
+## Explore the module
 
-- `first_query.py` connects to Neo4j and runs `MATCH (p:Person) RETURN count(p)`; it prints the number of `Person` nodes.
-- `schema_extraction.py` uses `Neo4jSchemaExtractor` to read node labels, relationship types and properties and prints the schema as text.
-- `extract_graph_from_text.py` reads all markdown files from `src/datasets/ai_helpdesk/data/`, sends the text to an LLM with a strict Pydantic schema (`Person`, `Organization`, `Location`, `Event`, `Object`) and writes entities and relationships to Neo4j with `MERGE`. It needs an LLM key and a running Neo4j; run it before the pipeline demo to populate the graph.
-- `graphrag_pipeline.py` builds `GraphRAG` from a Cypher executor, schema extractor and LLM, asks a question and prints the generated answer. It needs a populated Neo4j and an LLM key.
-
-```bash
-uv run python -m src.modules.graph_rag.neo4j_examples.first_query
-uv run python -m src.modules.graph_rag.neo4j_examples.schema_extraction
-uv run python -m src.modules.graph_rag.neo4j_examples.extract_graph_from_text
-uv run python -m src.modules.graph_rag.neo4j_examples.graphrag_pipeline
-```
-
-The Neo4j examples use the `neo4j` driver with the connection URL and credentials hardcoded in each script (`neo4j://localhost:7687`, `neo4j` / `neo4j-password`); only the LLM settings come from `src/settings.py`. `extract_graph_from_text.py` and `graphrag_pipeline.py` need `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env`. On an empty Neo4j database `first_query.py` prints `0`, and `schema_extraction.py` has no schema to describe yet.
-
-## Memgraph examples
-
-- `first_query.py` clears the database, creates a node `FirstNode` with a message and prints `Hello, World!`.
-- `ogm.py` uses GQLAlchemy object-graph mapping: `User` and `Friend` classes become nodes and relationships, then the script updates Alice's age.
-- `query_building.py` builds the same kind of operations with GQLAlchemy's declarative query builder: `create`, `match`, `set_` and Python node classes.
-
-```bash
-uv run python -m src.modules.graph_rag.memgraph_examples.first_query
-uv run python -m src.modules.graph_rag.memgraph_examples.ogm
-uv run python -m src.modules.graph_rag.memgraph_examples.query_building
-```
-
-Every Memgraph demo begins with `MATCH (n) DETACH DELETE n`, so it deletes existing nodes in the connected database. Use a local development instance only.
+- [Neo4j and Cypher](./neo4j/): labels and properties, `CREATE` vs `MERGE`, reading and deleting data, schema extraction, building a graph with an LLM and the Text2Cypher pipeline.
+- [Memgraph](./memgraph/): GQLAlchemy examples, GraphChat and the comparison with Neo4j.
+- [Advanced GraphRAG](./advanced-graphrag/): Microsoft GraphRAG, local and global search, DRIFT, LazyGraphRAG and LightRAG.
 
 ## Source files
 
-- [first_query.py (Neo4j)](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/graph_rag/neo4j_examples/first_query.py)
-- [schema_extraction.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/graph_rag/neo4j_examples/schema_extraction.py)
-- [graphrag_pipeline.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/graph_rag/neo4j_examples/graphrag_pipeline.py)
-- [extract_graph_from_text.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/graph_rag/neo4j_examples/extract_graph_from_text.py)
-- [first_query.py (Memgraph)](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/graph_rag/memgraph_examples/first_query.py)
-- [ogm.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/graph_rag/memgraph_examples/ogm.py)
-- [query_building.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/graph_rag/memgraph_examples/query_building.py)
 - [src/architectures/graph_rag.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/architectures/graph_rag.py)
 - [src/components/graph_schema_extractors.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/components/graph_schema_extractors.py)
 - [src/components/graph_query_executor.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/components/graph_query_executor.py)

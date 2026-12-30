@@ -4,13 +4,13 @@ English | [Русский](README.ru.md)
 
 <img width="1210" height="333" alt="image" src="https://github.com/user-attachments/assets/b6ba1d7d-7888-4d1d-a4d1-4e1b8c70bfd8" />
 
-An open, hands-on guide to Retrieval-Augmented Generation (RAG) with runnable Python examples.
+An open, hands-on playbook for Retrieval-Augmented Generation (RAG) with runnable Python examples.
 
-Read the full guide online: https://dominion-academy.github.io/RAG-Complete-Guide/
+Read the full playbook online: https://dominion-academy.github.io/RAG-Complete-Guide/
 
 ## What is RAG?
 
-Retrieval-Augmented Generation is a way to answer questions with a language model using documents the model was not trained on. The system finds relevant fragments in an external source, adds them to the prompt as context and asks the model to answer from that context. This guide starts with a minimal n-gram retriever, then moves through embeddings, vector databases, evaluation, Graph RAG, SQL RAG, Web RAG and meta-architectures such as Adaptive, Corrective, Iterative, Agentic and Self-RAG.
+Retrieval-Augmented Generation is a way to answer questions with a language model using documents the model was not trained on. The system finds relevant fragments in an external source, adds them to the prompt as context and asks the model to answer from that context. This playbook starts with a minimal n-gram retriever, then moves through embeddings, vector databases, evaluation, Graph RAG, SQL RAG, Web RAG and meta-architectures such as Adaptive, Corrective, Iterative, Agentic and Self-RAG.
 
 Start with [What is RAG?](https://dominion-academy.github.io/RAG-Complete-Guide/what-is-rag/) or go straight to the [Quickstart](https://dominion-academy.github.io/RAG-Complete-Guide/quickstart/).
 
@@ -45,9 +45,9 @@ For examples with databases and search services start only the Docker service yo
 docker compose up -d qdrant
 ```
 
-## Guide and code map
+## Course and code map
 
-| Module | Topic | Guide | Code examples |
+| Module | Topic | Course | Code examples |
 |---|---|---|---|
 | **1. Introduction** | First RAG with ngrams | [First RAG](https://dominion-academy.github.io/RAG-Complete-Guide/first-rag/) | [First RAG with ngrams](src/modules/first_rag/readme.md) |
 | **2. Vector Based RAG** | BERT Embeddings | [Embeddings](https://dominion-academy.github.io/RAG-Complete-Guide/embeddings/) | [Transformers](src/modules/vector_search/bert_embeddings/transformers_usage.py), [Sentence Transformers](src/modules/vector_search/bert_embeddings/sentence_transformers_usage.py), [FastEmbed](src/modules/vector_search/bert_embeddings/fastembed_usage.py), [Ollama](src/modules/vector_search/bert_embeddings/ollama_usage.py) |

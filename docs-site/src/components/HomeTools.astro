@@ -1,0 +1,365 @@
+---
+const isRu = Astro.locals.starlightRoute.lang === 'ru';
+
+const tools = [
+  {
+    name: 'Python 3.12',
+    ru: 'Язык всех примеров курса; версия закреплена в pyproject.toml.',
+    en: 'The language of every course example; the version is pinned in pyproject.toml.',
+  },
+  {
+    name: 'uv',
+    ru: 'Создаёт окружение и ставит зависимости из pyproject.toml и uv.lock; примеры запускаются через uv run.',
+    en: 'Creates the environment and installs dependencies from pyproject.toml and uv.lock; examples run through uv run.',
+  },
+  {
+    name: 'Docker Compose',
+    ru: 'Поднимает локальные сервисы из docker-compose.yaml: базы, поиск, Ollama, MLflow, Redis, Prometheus и Grafana.',
+    en: 'Starts the local services from docker-compose.yaml: databases, search, Ollama, MLflow, Redis, Prometheus and Grafana.',
+  },
+  {
+    name: 'Ruff',
+    ru: 'Линтер и форматтер Python; команды проверки кода есть в README.',
+    en: 'Python linter and formatter; the code-check commands live in the README.',
+  },
+  {
+    name: 'Pydantic',
+    ru: 'Строгая схема JSON-ответа LLM при извлечении сущностей и связей графа.',
+    en: 'A strict schema for LLM JSON output when extracting graph entities and relationships.',
+  },
+  {
+    name: 'NumPy',
+    ru: 'Массивы и векторные операции: косинусная близость и расчёты эмбеддингов.',
+    en: 'Arrays and vector math: cosine similarity and embedding calculations.',
+  },
+  {
+    name: 'NLTK',
+    ru: 'Porter stemmer для лексического поиска BM25 в памяти.',
+    en: 'Porter stemmer for the in-memory BM25 lexical search.',
+  },
+  {
+    name: 'Hugging Face Datasets',
+    ru: 'Загружает датасет neural-bridge/rag-dataset-12000 для примеров векторного поиска.',
+    en: 'Loads the neural-bridge/rag-dataset-12000 dataset for vector search examples.',
+  },
+  {
+    name: 'FastEmbed',
+    ru: 'Локальные ONNX-модели для эмбеддингов, разреженных BM25 и SPLADE векторов и кросс-энкодерного реранкинга.',
+    en: 'Local ONNX models for embeddings, sparse BM25 and SPLADE vectors and cross-encoder reranking.',
+  },
+  {
+    name: 'Hugging Face Transformers',
+    ru: 'Загружает BERT, RoBERTa и DistilBERT через AutoModel и AutoTokenizer для сравнения эмбеддингов.',
+    en: 'Loads BERT, RoBERTa and DistilBERT through AutoModel and AutoTokenizer to compare embeddings.',
+  },
+  {
+    name: 'Sentence Transformers',
+    ru: 'Готовые sentence-эмбеддинги вроде all-MiniLM-L6-v2 и multilingual-e5 с префиксами query и passage.',
+    en: 'Ready sentence embeddings such as all-MiniLM-L6-v2 and multilingual-e5 with query and passage prefixes.',
+  },
+  {
+    name: 'Ollama',
+    ru: 'Локальный сервер моделей: эмбеддинги через ollama.embed и LLM через OpenAI-совместимый endpoint.',
+    en: 'A local model server: embeddings through ollama.embed and LLMs through an OpenAI-compatible endpoint.',
+  },
+  {
+    name: 'OpenAI SDK',
+    ru: 'Клиент к OpenAI-совместимому API LLM; адрес модели и ключ берутся из .env.',
+    en: 'A client for the OpenAI-compatible LLM API; the model URL and key come from .env.',
+  },
+  {
+    name: 'Qdrant',
+    ru: 'Векторная база с payload-фильтрами, плотными и разреженными векторами, гибридным поиском и Fusion.',
+    en: 'A vector database with payload filters, dense and sparse vectors, hybrid search and Fusion.',
+  },
+  {
+    name: 'FAISS',
+    ru: 'Библиотека ANN-поиска с индексами Flat и HNSW; работает внутри процесса без сервера.',
+    en: 'An ANN search library with Flat and HNSW indexes; it runs in-process without a server.',
+  },
+  {
+    name: 'sqlite-vec',
+    ru: 'Расширение SQLite для точного поиска векторов в виртуальной таблице рядом с обычными данными.',
+    en: 'A SQLite extension for exact vector search in a virtual table next to ordinary rows.',
+  },
+  {
+    name: 'PostgreSQL',
+    ru: 'Реляционная база для SQL RAG, semantic layer и метаданных; в примерах работает вместе с pgvector.',
+    en: 'A relational database for SQL RAG, the semantic layer and metadata; the examples pair it with pgvector.',
+  },
+  {
+    name: 'pgvector',
+    ru: 'Расширение PostgreSQL с типами vector и halfvec и индексами HNSW и IVFFlat.',
+    en: 'A PostgreSQL extension with vector and halfvec types and HNSW and IVFFlat indexes.',
+  },
+  {
+    name: 'Chroma',
+    ru: 'Векторная база с простым API коллекций: запускается в памяти или отдельным сервером.',
+    en: 'A vector database with a small collection API: it runs in memory or as a separate server.',
+  },
+  {
+    name: 'Milvus',
+    ru: 'Векторная база для больших коллекций: Milvus Lite работает локально, сервер — распределённо.',
+    en: 'A vector database for large collections: Milvus Lite runs locally, the server scales as a cluster.',
+  },
+  {
+    name: 'Attu',
+    ru: 'Веб-интерфейс для просмотра коллекций и состояния сервера Milvus.',
+    en: 'A web UI for inspecting Milvus collections and server state.',
+  },
+  {
+    name: 'BM25 (rank-bm25)',
+    ru: 'Лексический поиск по частоте терминов, IDF и длине документа; в курсе есть версии в памяти и в Qdrant.',
+    en: 'Lexical search by term frequency, IDF and document length; the course has in-memory and Qdrant versions.',
+  },
+  {
+    name: 'SPLADE',
+    ru: 'Обученное разреженное представление: расширяет запрос связанными терминами; в FastEmbed есть английская модель.',
+    en: 'A learned sparse representation that expands the query with related terms; FastEmbed ships an English model.',
+  },
+  {
+    name: 'Neo4j',
+    ru: 'Графовая база с Cypher и Bolt: хранит узлы, связи и свойства для Graph RAG.',
+    en: 'A graph database with Cypher and Bolt: it stores nodes, relationships and properties for Graph RAG.',
+  },
+  {
+    name: 'Cypher',
+    ru: 'Язык запросов к Neo4j и Memgraph: CREATE, MERGE, MATCH и генерация Text2Cypher.',
+    en: 'The query language for Neo4j and Memgraph: CREATE, MERGE, MATCH and generated Text2Cypher.',
+  },
+  {
+    name: 'Memgraph',
+    ru: 'Графовая база в оперативной памяти с Cypher, алгоритмами MAGE, Lab и GraphChat.',
+    en: 'An in-memory graph database with Cypher, MAGE graph algorithms, Lab and GraphChat.',
+  },
+  {
+    name: 'GQLAlchemy',
+    ru: 'Python-клиент и OGM для Memgraph: классы узлов, связи и декларативный конструктор запросов.',
+    en: 'A Python client and OGM for Memgraph: node classes, relationships and a declarative query builder.',
+  },
+  {
+    name: 'SearXNG',
+    ru: 'Локальный метапоиск без API-ключа: агрегирует выдачу поисковых движков.',
+    en: 'A local metasearch service with no API key: it aggregates results from search engines.',
+  },
+  {
+    name: 'Serper',
+    ru: 'API выдачи Google: сниппеты, новости и блоки ответов для веб-поиска.',
+    en: 'A Google SERP API: snippets, news and answer blocks for web search.',
+  },
+  {
+    name: 'Tavily',
+    ru: 'Поисковый API с результатами и опциональным raw_content в markdown.',
+    en: 'A search API with results and optional raw_content in Markdown.',
+  },
+  {
+    name: 'TinyFish',
+    ru: 'Поисковый API с фильтрами свежести, доменов, языка и локации.',
+    en: 'A search API with freshness, domain, language and location filters.',
+  },
+  {
+    name: 'httpx',
+    ru: 'Асинхронный HTTP-клиент для загрузки HTML с лимитами параллельности, редиректов и размера.',
+    en: 'An async HTTP client for fetching HTML with limits on concurrency, redirects and response size.',
+  },
+  {
+    name: 'Playwright',
+    ru: 'Headless Chromium для страниц с JavaScript: рендерит HTML, блокирует картинки и шрифты.',
+    en: 'Headless Chromium for JavaScript pages: it renders HTML and blocks images and fonts.',
+  },
+  {
+    name: 'BeautifulSoup',
+    ru: 'Разбор HTML и удаление навигации, скриптов и стилей для простого извлечения текста.',
+    en: 'HTML parsing and cleanup of navigation, scripts and styles for simple text extraction.',
+  },
+  {
+    name: 'Trafilatura',
+    ru: 'Извлекает основной текст статьи в Markdown, сохраняет таблицы и читает дату с заголовком.',
+    en: 'Extracts the main article text as Markdown, keeps tables and reads dates and titles from metadata.',
+  },
+  {
+    name: 'FireCrawl',
+    ru: 'Облачный сервис извлечения страниц: отдаёт чистый Markdown динамических страниц через API.',
+    en: 'A hosted scraping service that returns clean Markdown from dynamic pages through an API.',
+  },
+  {
+    name: 'RAGAS',
+    ru: 'Оценка RAG: датасеты, метрики с LLM-судьёй, кастомные метрики и эксперименты.',
+    en: 'RAG evaluation: datasets, LLM-judge metrics, custom metrics and experiments.',
+  },
+  {
+    name: 'DeepEval',
+    ru: 'Pytest-подобные тесты и RAG-метрики, golden и synthetic датасеты с LLM-судьёй.',
+    en: 'Pytest-style tests and RAG metrics, golden and synthetic datasets with an LLM judge.',
+  },
+  {
+    name: 'MLflow',
+    ru: 'Сервер экспериментов и AI Gateway: хранит датасеты, прогоны и метрики оценки.',
+    en: 'An experiment server and AI Gateway: it stores datasets, runs and evaluation metrics.',
+  },
+  {
+    name: 'MLflow Tracing',
+    ru: 'Трейсы запросов со вложенными спанами, авто-логированием OpenAI SDK и поддержкой OpenTelemetry.',
+    en: 'Request traces with nested spans, OpenAI SDK auto-logging and OpenTelemetry support.',
+  },
+  {
+    name: 'Redis Stack',
+    ru: 'In-memory хранилище Redis с векторным поиском для семантического кэша ответов.',
+    en: 'In-memory Redis with vector search for the semantic answer cache.',
+  },
+  {
+    name: 'RedisVL',
+    ru: 'Библиотека SemanticCache и MessageHistory поверх Redis: TTL, фильтры и изоляция арендаторов.',
+    en: 'A SemanticCache and MessageHistory library on top of Redis: TTL, filters and tenant isolation.',
+  },
+  {
+    name: 'Presidio',
+    ru: 'Локально находит и маскирует PII: email, телефоны, номера карт и IP-адреса.',
+    en: 'Finds and masks PII locally: emails, phone numbers, card numbers and IP addresses.',
+  },
+  {
+    name: 'spaCy',
+    ru: 'Модели NER, на которых Presidio распознаёт сущности; в зависимостях закреплена en-core-web-sm.',
+    en: 'The NER models Presidio uses to detect entities; en-core-web-sm is pinned in the dependencies.',
+  },
+  {
+    name: 'NeMo Guardrails',
+    ru: 'Проверяет вход и выход LLM-судьёй и правилами; блокирует опасные запросы и ответы не по теме.',
+    en: 'Checks input and output with an LLM judge and rules; blocks unsafe or off-topic requests.',
+  },
+  {
+    name: 'OpenTelemetry',
+    ru: 'Стандарт спанов, контекста и экспорта трейсов через OTLP; на него опирается MLflow Tracing.',
+    en: 'A standard for spans, context propagation and trace export over OTLP; MLflow Tracing builds on it.',
+  },
+  {
+    name: 'Prometheus',
+    ru: 'Собирает метрики с /metrics, считает p95 по гистограммам и проверяет алерты.',
+    en: 'Scrapes metrics from /metrics, computes p95 from histograms and evaluates alert rules.',
+  },
+  {
+    name: 'Grafana',
+    ru: 'Дашборды по метрикам Prometheus: запросы, ошибки, p95, токены, кэш и деградация.',
+    en: 'Dashboards over Prometheus metrics: requests, errors, p95, tokens, cache and degraded answers.',
+  },
+];
+
+const copy = isRu
+  ? {
+      eyebrow: 'Стек',
+      heading: 'Все инструменты и библиотеки курса',
+      intro: 'Наведите курсор на инструмент.',
+    }
+  : {
+      eyebrow: 'Stack',
+      heading: 'Every tool and library in the course',
+      intro: 'Hover over a tool.',
+    };
+---
+
+<section class="rag-stack" aria-labelledby="rag-stack-title" data-rag-stack>
+  <div class="rag-section-head">
+    <p class="rag-eyebrow">{copy.eyebrow}</p>
+    <h2 class="rag-section-title" id="rag-stack-title">{copy.heading}</h2>
+    <p class="rag-section-intro">{copy.intro}</p>
+  </div>
+  <ul class="rag-stack__list">
+    {
+      tools.map((tool) => {
+        const desc = isRu ? tool.ru : tool.en;
+        return (
+          <li>
+            <span
+              class="rag-stack__item"
+              tabindex="0"
+              data-stack-item
+              data-tip={desc}
+              aria-label={`${tool.name}: ${desc}`}
+            >
+              {tool.name}
+            </span>
+          </li>
+        );
+      })
+    }
+  </ul>
+  <div class="rag-stack__tooltip" role="tooltip" data-stack-tooltip hidden></div>
+</section>
+
+<script>
+  const root = document.querySelector('[data-rag-stack]');
+  if (root) {
+    const tooltip = root.querySelector('[data-stack-tooltip]');
+    const items = Array.from(root.querySelectorAll('[data-stack-item]'));
+    let activeItem = null;
+
+    const hide = () => {
+      if (!tooltip) return;
+      tooltip.hidden = true;
+      activeItem = null;
+    };
+
+    const show = (item) => {
+      if (!tooltip || !item) return;
+      const text = item.getAttribute('data-tip') || '';
+      if (!text) return;
+      activeItem = item;
+      tooltip.textContent = text;
+      tooltip.hidden = false;
+
+      const margin = 10;
+      const gap = 10;
+      const itemRect = item.getBoundingClientRect();
+      const tipRect = tooltip.getBoundingClientRect();
+      let left = itemRect.left + itemRect.width / 2 - tipRect.width / 2;
+      left = Math.max(margin, Math.min(left, window.innerWidth - tipRect.width - margin));
+      let top = itemRect.top - tipRect.height - gap;
+      if (top < margin) top = itemRect.bottom + gap;
+      if (top + tipRect.height > window.innerHeight - margin) {
+        top = Math.max(margin, window.innerHeight - tipRect.height - margin);
+      }
+      tooltip.style.left = `${Math.round(left)}px`;
+      tooltip.style.top = `${Math.round(top)}px`;
+    };
+
+    root.addEventListener('pointerover', (event) => {
+      const item = event.target instanceof Element ? event.target.closest('[data-stack-item]') : null;
+      if (item && item !== activeItem) show(item);
+    });
+
+    root.addEventListener('pointerout', (event) => {
+      const item = event.target instanceof Element ? event.target.closest('[data-stack-item]') : null;
+      if (!item) return;
+      const next = event.relatedTarget;
+      if (!next || !(next instanceof Element) || !item.contains(next)) hide();
+    });
+
+    root.addEventListener('focusin', (event) => {
+      const item = event.target instanceof Element ? event.target.closest('[data-stack-item]') : null;
+      if (item) show(item);
+    });
+
+    root.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget;
+      if (!next || !(next instanceof Node) || !root.contains(next)) hide();
+    });
+
+    root.addEventListener('click', (event) => {
+      const item = event.target instanceof Element ? event.target.closest('[data-stack-item]') : null;
+      if (item) show(item);
+    });
+
+    document.addEventListener('pointerdown', (event) => {
+      const item = event.target instanceof Element ? event.target.closest('[data-stack-item]') : null;
+      if (!item) hide();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') hide();
+    });
+
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    items.forEach((item) => item.addEventListener('blur', hide));
+  }
+</script>

@@ -1,74 +1,64 @@
 ---
-title: "Оценка качества RAG: метрики, RAGAS, DeepEval и MLflow"
-description: "Как оценивать RAG: метрики поиска и генерации, golden и synthetic датасеты, практические примеры с RAGAS, DeepEval и MLflow."
+title: "Оценка качества RAG: метрики, RAG-триада и датасеты"
+description: "Как оценивать RAG: иерархия метрик, LLM-судья, RAG-триада, golden и synthetic датасеты, процесс оценки и переходы к RAGAS, DeepEval и MLflow."
 ---
 
 Ответы RAG-системы могут звучать убедительно и при этом быть неверными. Оценка превращает качество в числа: нашёл ли поиск нужные чанки и опирается ли модель на них в ответе? В репозитории оценивается небольшой помощник службы поддержки по документам из `src/datasets/ai_helpdesk/data/`.
 
 ## Что измеряют
 
-- **Качество поиска**: context precision и recall показывают, попали ли нужные чанки в список найденного.
-- **Качество генерации**: faithfulness проверяет, подтверждается ли ответ контекстом; answer relevancy — отвечает ли он на вопрос.
-- **Проверки под задачу**: пользовательская метрика может проверять простое правило, например наличие приветствия.
-- **Датасеты**: golden-датасет содержит вопросы с эталонными ответами; synthetic-датасет генерируется по исходным документам, чтобы покрыть больше случаев.
+Метрики живут на трёх уровнях, и улучшение нижнего уровня не гарантирует лучший верхний:
+
+- **Компонентные**: accuracy поиска (найдены ли полезные чанки), оценка реранжирования (стоят ли лучшие чанки первыми).
+- **Сквозные**: корректность ответа относительно эталона, точность цитирования (ссылается ли модель на реально использованные источники).
+- **Бизнес-метрики**: запаздывающие показатели вроде доли обращений, закрытых ботом поддержки. В курсе разобраны первые два уровня.
+
+Единой метрики «качество системы» нет. Выбирайте метрики под решение, которое хотите принять: например, улучшит ли новая модель эмбеддингов или более медленный реранкер работу системы.
+
+## LLM-судья и RAG-триада
+
+Автоматические проверки быстрые, но поверхностные: длина ответа, задержка, число цитат. Проверка человеком глубокая, но медленная и дорогая. LLM-судья (LLM-as-a-judge) занимает середину: одна модель проверяет узкие свойства ответа другой. Он может вернуть «да/нет», числовую оценку (1–5 или 0–10), сравнить два ответа или сопоставить ответ с эталоном.
+
+RAG-триада проверяет три свойства:
+
+1. **Релевантность контекста (context relevancy)**: найденные чанки относятся к вопросу?
+2. **Опора на контекст (faithfulness)**: каждое ли утверждение в ответе подтверждается контекстом, без выдуманных фактов?
+3. **Релевантность ответа (answer relevancy)**: отвечает ли текст на заданный вопрос?
+
+Другие полезные метрики — корректность и семантическое сходство ответа с эталоном, фактическая точность по набору вопросов, точность поиска (доля полезных среди найденных чанков) и полнота поиска (доля найденных полезных среди всех полезных). Для собственной метрики измеряйте один аспект, делайте результат интерпретируемым, давайте судье чёткие критерии и несколько примеров и приводите значения к общей шкале вроде 0–1.
+
+## Золотой датасет и процесс оценки
+
+Golden-датасет содержит вопросы с эталонными ответами и, где нужно, документы или чанки, которые должны найтись. В него включают разные типы запросов: простые факты, сравнения, разбор неисправностей, гипотетические ситуации и многошаговые вопросы. Репрезентативного набора из 200–500 примеров хватает для многих задач; храните его в системе контроля версий, ведите историю метрик между прогонами, проверяйте дубликаты и привлекайте экспертов предметной области к разметке.
+
+Цикл оценки такой: прогнать систему на датасете, посчитать метрики, разобрать вопросы с ошибками и галлюцинациями, найти виновный этап (поиск, промпт или модель), поменять одну вещь и запустить снова. Правила и вопросы меняются, поэтому датасет поддерживают в актуальном состоянии.
+
+```mermaid
+flowchart LR
+  D["Golden- или synthetic-датасет"] --> P["SimplePipeline: Qdrant и LLM"]
+  P --> A["Ответы и найденный контекст"]
+  A --> R["Метрики RAGAS"]
+  A --> E["Тесты DeepEval"]
+  A --> M["Оценка в MLflow"]
+```
 
 ## Общий пайплайн для оценки
 
-Все инструменты импортируют `pipeline` из `src/modules/evaluation/rag_pipelines/simple.py`. Он режет markdown-файлы службы поддержки на чанки через `recursive_split(max_chars=512, overlap=128)`, складывает их в коллекцию Qdrant `simple_rag_eval` и генерирует ответы через LLM. Пайплайну нужны запущенный Qdrant (`docker compose up -d qdrant`), модель FastEmbed и переменные LLM в `.env`. В `simple.py` вызов `pipeline.load_data()` в блоке `__main__` закомментирован; перед первой оценкой загрузите коллекцию, вызвав его, или раскомментируйте вызов и один раз запустите модуль.
+Все инструменты импортируют `pipeline` из `src/modules/evaluation/rag_pipelines/simple.py`. Он сначала делит markdown-файлы службы поддержки по заголовкам H1, затем режет их через `recursive_split(max_chars=512, overlap=128)`, считает эмбеддинги через `FastEmbedEmbeddingsModel(model_name="nomic-ai/nomic-embed-text-v1.5-Q")`, складывает их в коллекцию Qdrant `simple_rag_eval` и генерирует ответы через LLM. Пайплайну нужны запущенный Qdrant (`docker compose up -d qdrant`), модель FastEmbed и переменные LLM в `.env`. В `simple.py` вызов `pipeline.load_data()` в блоке `__main__` закомментирован; перед первой оценкой загрузите коллекцию, вызвав его, или раскомментируйте вызов и один раз запустите модуль.
 
-## RAGAS
+## Инструменты оценки
 
-RAGAS считает метрики с помощью LLM-судьи. Скрипты в `src/modules/evaluation/ragas_evals/` показывают рабочий процесс:
+У каждого инструмента своя страница с запускаемыми скриптами и настройкой:
 
-- `create_dataset.py` создаёт локальный CSV-датасет `first_eval_dataset` с двумя парами «вопрос — эталон».
-- `estimate_context_precision.py` находит top-5 документов и печатает `Context Precision Score: ...`.
-- `estimate_custom.py` определяет свою метрику `greeting_checking` со значениями `pass` и `fail`.
-- `first_experiment.py` запускает пайплайн с `top_k=1` и `top_k=3` и сохраняет результаты экспериментов.
-
-Запуск из корня репозитория после создания датасета:
-
-```bash
-uv run python -m src.modules.evaluation.ragas_evals.create_dataset
-uv run python -m src.modules.evaluation.ragas_evals.estimate_context_precision
-uv run python -m src.modules.evaluation.ragas_evals.estimate_custom
-uv run python -m src.modules.evaluation.ragas_evals.first_experiment
-```
-
-В проекте зафиксированы совместимые версии: `ragas==0.3.9` и `langchain-community<0.4`. Не обновляйте их вручную без проверки совместимости, об этом предупреждает `ragas_evals/readme.md`.
-
-## DeepEval
-
-DeepEval запускает тесты и оценки по метрикам:
-
-- `test_first.py` проверяет корректность через `GEval` и `assert_test`; запуск: `uv run deepeval test run src/modules/evaluation/deepeval_evals/test_first.py`.
-- `rag_evaluation.py` оценивает answer relevancy, faithfulness, contextual relevancy, contextual recall и contextual precision на записях службы поддержки.
-- `create_golden_dataset.py` превращает `src/datasets/ai_helpdesk/evaluation.csv` в `./dataset/golden_dataset.json`.
-- `evaluate_golden_dataset.py` оценивает первые пять golden-вопросов метриками answer relevancy, faithfulness и contextual relevancy.
-- `generate_golden_dataset.py` собирает synthetic-датасет из исходных файлов через `Synthesizer` и адаптер эмбеддингов на FastEmbed.
-
-Python-модули запускаются как `uv run python -m src.modules.evaluation.deepeval_evals.<модуль>`. Сгенерированный датасет лежит в локальной папке `dataset/`; скриптам нужны ключ LLM и запущенный Qdrant.
-
-## MLflow
-
-Скрипты в `src/modules/evaluation/mlflow_experiments/` ведут оценку в MLflow-сервере по адресу `http://localhost:5000`. Запуск сервера: `docker compose up -d mlflow`. `create_dataset.py` создаёт `golden_dataset` из `evaluation.csv`, `run_experiment.py` оценивает пайплайн через `Correctness`-скорер, а `run_with_custom_metrics.py` добавляет собственную LLM-проверку приветствия. В скриптах захардкожены id эксперимента (`5`), id датасета и имя модели `gateway:/my-model`; перед запуском подставьте значения своего MLflow-сервера и модели.
+- [RAGAS](./ragas/): метрики с LLM-судьёй, локальные CSV-датасеты и эксперименты.
+- [DeepEval](./deepeval/): тесты в стиле pytest, `GEval`, метрики RAG-триады и golden или synthetic датасеты.
+- [MLflow](./mlflow/): запуски оценки в интерфейсе, модели AI Gateway, свои судьи и кодовые скореры.
 
 ## Исходники
 
 - [simple.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/rag_pipelines/simple.py)
-- [create_dataset.py (RAGAS)](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/ragas_evals/create_dataset.py)
-- [estimate_context_precision.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/ragas_evals/estimate_context_precision.py)
-- [estimate_custom.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/ragas_evals/estimate_custom.py)
-- [first_experiment.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/ragas_evals/first_experiment.py)
-- [test_first.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/deepeval_evals/test_first.py)
-- [rag_evaluation.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/deepeval_evals/rag_evaluation.py)
-- [create_golden_dataset.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/deepeval_evals/create_golden_dataset.py)
-- [evaluate_golden_dataset.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/deepeval_evals/evaluate_golden_dataset.py)
-- [generate_golden_dataset.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/deepeval_evals/generate_golden_dataset.py)
-- [create_dataset.py (MLflow)](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/mlflow_experiments/create_dataset.py)
-- [run_experiment.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/mlflow_experiments/run_experiment.py)
-- [run_with_custom_metrics.py](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/modules/evaluation/mlflow_experiments/run_with_custom_metrics.py)
 - [src/datasets/ai_helpdesk/evaluation.csv](https://github.com/Dominion-Academy/RAG-Complete-Guide/blob/master/src/datasets/ai_helpdesk/evaluation.csv)
 
 ## Куда идти дальше
 
-Следующий раздел посвящён графам знаний: [Graph RAG с Neo4j и Memgraph](../graph-rag/).
+Следующий раздел посвящён графам знаний: [Graph RAG с Neo4j и Memgraph](../graph-rag/). А этапы поиска, которые оцениваются здесь, разобраны в [каноническом RAG-пайплайне](../canonical-rag/).

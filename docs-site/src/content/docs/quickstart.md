@@ -1,6 +1,6 @@
 ---
 title: "RAG quickstart: set up Python and run your first RAG"
-description: Install uv, sync the Python environment, configure the .env file and run the first RAG example from the repository.
+description: "Install uv, sync the Python 3.12 environment, configure .env with your own LLM credentials and run the first RAG example from the repository."
 ---
 
 This quickstart prepares a local environment for every example in the guide. You need Python 3.12, [uv](https://docs.astral.sh/uv/getting-started/installation/) and, for examples that use databases or search services, Docker. An LLM API key is required for generation; you enter it yourself in `.env`.
@@ -38,7 +38,20 @@ Open `.env` in any editor and set the variables your example needs. For the firs
 uv run python -m src.modules.first_rag.app -n 3 -k 2 --query "Почему спасатели не могут приблизиться к семи молодым Ки-Лир, впавшим в кататонию в заброшенной шахте?"
 ```
 
-The program prints the retrieved fragments, the prompts and the final answer. With the default dataset the answer should be close to the one in the module readme: the mine walls were polished with basalt dust, and anyone who approaches risks a secondary reflection, sees "The Void Inside" and falls into catatonia.
+The program prints four blocks: the retrieved documents with `doc_id` and score, the system prompt, the user prompt and the answer with input and output token counts. With the default dataset the answer should be close to the one in the module readme: the mine walls were polished with basalt dust, and anyone who approaches risks a secondary reflection, sees "The Void Inside" and falls into catatonia. The exact wording depends on the model.
+
+```text
+==== EXTERNAL KNOWLEDGE ====
+...
+==== SYSTEM PROMPT ====
+...
+==== USER PROMPT ====
+...
+==== ANSWER ====
+...
+Input tokens: ...
+Output tokens: ...
+```
 
 ## Docker services for later examples
 

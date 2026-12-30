@@ -98,22 +98,22 @@ export default defineConfig({
         {
           label: 'Evaluation',
           translations: { ru: 'Оценка качества' },
-          items: ['evaluation'],
+          items: ['evaluation', 'evaluation/ragas', 'evaluation/deepeval', 'evaluation/mlflow'],
         },
         {
           label: 'Graph RAG',
           translations: { ru: 'Графовый RAG' },
-          items: ['graph-rag'],
+          items: ['graph-rag', 'graph-rag/neo4j', 'graph-rag/memgraph', 'graph-rag/advanced-graphrag'],
         },
         {
           label: 'SQL RAG',
           translations: { ru: 'SQL RAG' },
-          items: ['sql-rag'],
+          items: ['sql-rag', 'sql-rag/schema-linking', 'sql-rag/safety-and-evaluation'],
         },
         {
           label: 'Web RAG',
           translations: { ru: 'Web RAG' },
-          items: ['web-rag'],
+          items: ['web-rag', 'web-rag/search', 'web-rag/extraction', 'web-rag/pipelines', 'web-rag/security'],
         },
         {
           label: 'Meta-architectures',
@@ -125,6 +125,19 @@ export default defineConfig({
             'meta-architectures/iterative-rag',
             'meta-architectures/agentic-rag',
             'meta-architectures/self-rag',
+          ],
+        },
+        {
+          label: 'Production RAG',
+          items: [
+            'production-rag',
+            'production-rag/semantic-cache',
+            'production-rag/chat',
+            'production-rag/security',
+            'production-rag/reliability',
+            'production-rag/monitoring',
+            'production-rag/tracing',
+            'production-rag/technology-choices',
           ],
         },
       ],

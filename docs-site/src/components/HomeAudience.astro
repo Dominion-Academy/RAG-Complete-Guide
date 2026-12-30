@@ -1,0 +1,68 @@
+---
+const isRu = Astro.locals.starlightRoute.lang === 'ru';
+
+const items = isRu
+  ? [
+      {
+        title: 'Новичкам в RAG',
+        desc: 'Вы пишете на Python, но ещё не собирали поиск по документам. Начнём с n-грамм и дойдём до векторного, гибридного и агентного RAG.',
+      },
+      {
+        title: 'Разработчикам и инженерам данных',
+        desc: 'Нужно добавить поиск по документам, таблицам PostgreSQL или веб-страницам в существующий продукт и понимать, где какой источник уместен.',
+      },
+      {
+        title: 'ML/AI-инженерам и аналитикам',
+        desc: 'Хотите измерять качество ответов и поиска на датасетах, сравнивать модели, чанкинг и top-k в экспериментах, а не выбирать наугад.',
+      },
+      {
+        title: 'Тем, кто готовит прототип к запуску',
+        desc: 'Нужны контроль доступа, защита от утечек и инъекций, семантический кэш, повторы, метрики и трейсинг для реальной нагрузки.',
+      },
+    ]
+  : [
+      {
+        title: 'Newcomers to RAG',
+        desc: 'You write Python but have not built document retrieval yet. Start with n-grams and move to vector, hybrid and agentic RAG.',
+      },
+      {
+        title: 'Developers and data engineers',
+        desc: 'You need to add search over documents, PostgreSQL tables or web pages to an existing product and know which source fits the question.',
+      },
+      {
+        title: 'ML/AI engineers and analysts',
+        desc: 'You want to measure answer and retrieval quality on datasets and compare models, chunking and top-k in experiments instead of guessing.',
+      },
+      {
+        title: 'Teams preparing a prototype for launch',
+        desc: 'You need access control, protection against leaks and injections, semantic caching, retries, metrics and tracing for real traffic.',
+      },
+    ];
+
+const copy = isRu
+  ? {
+      eyebrow: 'Аудитория',
+      heading: 'Кому подойдёт курс',
+    }
+  : {
+      eyebrow: 'Audience',
+      heading: 'Who the course is for',
+    };
+---
+
+<section class="rag-audience" aria-labelledby="rag-audience-title">
+  <div class="rag-section-head">
+    <p class="rag-eyebrow">{copy.eyebrow}</p>
+    <h2 class="rag-section-title" id="rag-audience-title">{copy.heading}</h2>
+  </div>
+  <ul class="rag-audience__grid">
+    {
+      items.map((item) => (
+        <li class="rag-audience__card">
+          <h3 class="rag-audience__title">{item.title}</h3>
+          <p class="rag-audience__desc">{item.desc}</p>
+        </li>
+      ))
+    }
+  </ul>
+</section>

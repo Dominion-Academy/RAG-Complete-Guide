@@ -1,0 +1,293 @@
+---
+const isRu = Astro.locals.starlightRoute.lang === 'ru';
+const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
+const localizedHref = (href: string) => `${base}${isRu ? 'ru/' : ''}${href.replace(/^\.?\//, '')}`;
+
+type MapNode = {
+  id: string;
+  href: string;
+  title: string;
+  desc: string;
+  lines: string[];
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+const nodes: MapNode[] = isRu
+  ? [
+      {
+        id: 'start',
+        href: './what-is-rag/',
+        title: 'С чего начать',
+        desc: 'Что такое RAG, подготовка окружения и первый поиск на n-граммах без эмбеддингов.',
+        lines: ['Что такое RAG', 'Быстрый старт', 'Первый RAG на n-граммах'],
+        x: 30,
+        y: 40,
+        w: 245,
+        h: 152,
+      },
+      {
+        id: 'vector',
+        href: './embeddings/',
+        title: 'Векторный RAG',
+        desc: 'Эмбеддинги, векторные базы, чанки, переписывание запроса, BM25 и SPLADE, гибридный поиск, реранкинг и метаданные; в конце канонический пайплайн на Qdrant.',
+        lines: ['Эмбеддинги и векторные базы', 'Чанки и переписывание запроса', 'BM25, SPLADE, гибридный поиск', 'Реранкинг и метаданные'],
+        x: 345,
+        y: 40,
+        w: 275,
+        h: 152,
+      },
+      {
+        id: 'evaluation',
+        href: './evaluation/',
+        title: 'Оценка качества',
+        desc: 'RAGAS, DeepEval и MLflow: golden и synthetic датасеты, метрики с LLM-судьёй и эксперименты.',
+        lines: ['RAGAS, DeepEval и MLflow', 'Golden и synthetic датасеты', 'Метрики и эксперименты'],
+        x: 700,
+        y: 40,
+        w: 270,
+        h: 152,
+      },
+      {
+        id: 'graph',
+        href: './graph-rag/',
+        title: 'Graph RAG',
+        desc: 'Neo4j и Memgraph, Cypher, извлечение схемы и графа из текста, Text2Cypher и обход связей.',
+        lines: ['Neo4j и Memgraph', 'Cypher, схема и граф из текста', 'Text2Cypher и обход связей'],
+        x: 40,
+        y: 285,
+        w: 300,
+        h: 132,
+      },
+      {
+        id: 'sql',
+        href: './sql-rag/',
+        title: 'SQL RAG',
+        desc: 'PostgreSQL и pgvector, semantic layer, сопоставление схемы и значений, Text-to-SQL и безопасный запуск.',
+        lines: ['PostgreSQL и pgvector', 'Semantic layer и значения', 'Text-to-SQL и проверка запроса'],
+        x: 380,
+        y: 285,
+        w: 300,
+        h: 132,
+      },
+      {
+        id: 'web',
+        href: './web-rag/',
+        title: 'Web RAG',
+        desc: 'SearXNG, Serper, Tavily и TinyFish, загрузка через httpx и Playwright, извлечение текста, пайплайны и защита от SSRF.',
+        lines: ['SearXNG, Serper, Tavily, TinyFish', 'httpx, Playwright, Trafilatura', 'Пайплайны и защита от SSRF'],
+        x: 720,
+        y: 285,
+        w: 300,
+        h: 132,
+      },
+      {
+        id: 'meta',
+        href: './meta-architectures/',
+        title: 'Мета-архитектуры',
+        desc: 'All Data in Context, адаптивный, корректирующий, итеративный, агентный и самопроверяющий RAG, плюс мультимодальный.',
+        lines: ['Адаптивный, корректирующий, итеративный', 'Агентный, Self-RAG, мультимодальный', 'Проверка контекста и ответа'],
+        x: 170,
+        y: 520,
+        w: 360,
+        h: 132,
+      },
+      {
+        id: 'production',
+        href: './production-rag/',
+        title: 'Production RAG',
+        desc: 'Семантический кэш, диалог, доступ и guardrails, повторы и деградация, Prometheus и Grafana, трейсинг и выбор технологий.',
+        lines: ['Кэш, диалог и доступ к данным', 'Guardrails, PII и надёжность', 'Метрики, трейсинг и технологии'],
+        x: 610,
+        y: 520,
+        w: 360,
+        h: 132,
+      },
+    ]
+  : [
+      {
+        id: 'start',
+        href: './what-is-rag/',
+        title: 'Start here',
+        desc: 'What RAG is, environment setup and the first n-gram retriever without embeddings.',
+        lines: ['What RAG is', 'Quickstart', 'First n-gram retriever'],
+        x: 30,
+        y: 40,
+        w: 245,
+        h: 152,
+      },
+      {
+        id: 'vector',
+        href: './embeddings/',
+        title: 'Vector RAG',
+        desc: 'Embeddings, vector databases, chunking, query rewriting, BM25 and SPLADE, hybrid search, reranking and metadata; ending with a canonical Qdrant pipeline.',
+        lines: ['Embeddings and vector stores', 'Chunking and query rewriting', 'BM25, SPLADE, hybrid search', 'Reranking and metadata'],
+        x: 345,
+        y: 40,
+        w: 275,
+        h: 152,
+      },
+      {
+        id: 'evaluation',
+        href: './evaluation/',
+        title: 'Evaluation',
+        desc: 'RAGAS, DeepEval and MLflow: golden and synthetic datasets, LLM-judge metrics and experiments.',
+        lines: ['RAGAS, DeepEval and MLflow', 'Golden and synthetic datasets', 'Metrics and experiments'],
+        x: 700,
+        y: 40,
+        w: 270,
+        h: 152,
+      },
+      {
+        id: 'graph',
+        href: './graph-rag/',
+        title: 'Graph RAG',
+        desc: 'Neo4j and Memgraph, Cypher, schema and graph extraction from text, Text2Cypher and graph traversal.',
+        lines: ['Neo4j and Memgraph', 'Cypher, schema and graph extraction', 'Text2Cypher and graph traversal'],
+        x: 40,
+        y: 285,
+        w: 300,
+        h: 132,
+      },
+      {
+        id: 'sql',
+        href: './sql-rag/',
+        title: 'SQL RAG',
+        desc: 'PostgreSQL and pgvector, a semantic layer, schema and value linking, Text-to-SQL and safe execution.',
+        lines: ['PostgreSQL and pgvector', 'Semantic layer and values', 'Text-to-SQL and safe execution'],
+        x: 380,
+        y: 285,
+        w: 300,
+        h: 132,
+      },
+      {
+        id: 'web',
+        href: './web-rag/',
+        title: 'Web RAG',
+        desc: 'SearXNG, Serper, Tavily and TinyFish, fetching with httpx and Playwright, text extraction, pipelines and SSRF protection.',
+        lines: ['SearXNG, Serper, Tavily, TinyFish', 'httpx, Playwright, Trafilatura', 'Pipelines and SSRF protection'],
+        x: 720,
+        y: 285,
+        w: 300,
+        h: 132,
+      },
+      {
+        id: 'meta',
+        href: './meta-architectures/',
+        title: 'Meta-architectures',
+        desc: 'All Data in Context, adaptive, corrective, iterative, agentic and self-checking RAG, plus multimodal.',
+        lines: ['Adaptive, corrective, iterative RAG', 'Agentic, Self-RAG, multimodal', 'Context and answer checks'],
+        x: 170,
+        y: 520,
+        w: 360,
+        h: 132,
+      },
+      {
+        id: 'production',
+        href: './production-rag/',
+        title: 'Production RAG',
+        desc: 'Semantic caching, dialog, access and guardrails, retries and degraded mode, Prometheus and Grafana, tracing and technology choices.',
+        lines: ['Caching, dialogs and access', 'Guardrails, PII and reliability', 'Metrics, tracing and tool choices'],
+        x: 610,
+        y: 520,
+        w: 360,
+        h: 132,
+      },
+    ];
+
+const copy = isRu
+  ? {
+      eyebrow: 'Маршрут',
+      heading: 'Как идти по курсу',
+      mapLabel: 'Интерактивная карта курса',
+      note: 'прикладные разделы · любой порядок',
+      scrollHint: 'Прокрутите карту вбок',
+    }
+  : {
+      eyebrow: 'Roadmap',
+      heading: 'How to move through the course',
+      mapLabel: 'Interactive course map',
+      note: 'applied modules · any order',
+      scrollHint: 'Scroll the map sideways',
+    };
+---
+
+<section class="rag-map" aria-labelledby="rag-map-title">
+  <div class="rag-section-head">
+    <p class="rag-eyebrow">{copy.eyebrow}</p>
+    <h2 class="rag-section-title" id="rag-map-title">{copy.heading}</h2>
+  </div>
+
+  <div class="rag-map__frame">
+    <div class="rag-map__scroll">
+      <div class="rag-map__canvas">
+        <svg
+          class="rag-map__svg"
+          viewBox="0 0 1060 690"
+          role="group"
+          aria-label={copy.mapLabel}
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <marker
+              id="rag-map-arrow"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--rag-ink)"></path>
+            </marker>
+          </defs>
+
+          <g class="rag-map__links" aria-hidden="true">
+            <path d="M275 116 H345" marker-end="url(#rag-map-arrow)"></path>
+            <path d="M620 116 H700" marker-end="url(#rag-map-arrow)"></path>
+
+            <path d="M835 192 V235"></path>
+            <path d="M190 235 H870"></path>
+            <path d="M190 235 V285" marker-end="url(#rag-map-arrow)"></path>
+            <path d="M530 235 V285" marker-end="url(#rag-map-arrow)"></path>
+            <path d="M870 235 V285" marker-end="url(#rag-map-arrow)"></path>
+
+            <path d="M190 417 V455"></path>
+            <path d="M530 417 V455"></path>
+            <path d="M870 417 V455"></path>
+            <path d="M190 455 H870"></path>
+            <path d="M350 455 V520" marker-end="url(#rag-map-arrow)"></path>
+
+            <path d="M530 586 H610" marker-end="url(#rag-map-arrow)"></path>
+          </g>
+
+          <text x="530" y="224" text-anchor="middle" class="rag-map__note">{copy.note}</text>
+
+          {
+            nodes.map((node) => (
+              <a
+                class="rag-map__node"
+                href={localizedHref(node.href)}
+                data-map-node={node.id}
+                aria-label={`${node.title}: ${node.desc}`}
+              >
+                <rect class="rag-map__box" x={node.x} y={node.y} width={node.w} height={node.h} />
+                <text class="rag-map__title" x={node.x + 22} y={node.y + 36}>
+                  {node.title}
+                </text>
+                {node.lines.map((line, index) => (
+                  <text class="rag-map__line" x={node.x + 22} y={node.y + 68 + index * 21}>
+                    {line}
+                  </text>
+                ))}
+              </a>
+            ))
+          }
+        </svg>
+      </div>
+    </div>
+    <p class="rag-map__hint">{copy.scrollHint}</p>
+  </div>
+</section>
