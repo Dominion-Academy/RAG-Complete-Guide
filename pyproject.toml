@@ -39,7 +39,7 @@ dependencies = [
     "ragas==0.3.9",
     "rank-bm25>=0.2.2",
     "rapidfuzz>=3.14.5",
-    "redisvl>=0.35.0",
+    "redis>=8.2.1",
     "ruff>=0.15.16",
     "sqlite-vec>=0.1.9",
     "trafilatura>=2.4.0",

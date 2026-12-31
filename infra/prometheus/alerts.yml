@@ -1,0 +1,53 @@
+groups:
+  - name: production_rag
+    rules:
+      - alert: ProductionRagHighErrorRate
+        expr: |
+          sum(rate(rag_requests_total{status="error"}[5m]))
+          /
+          clamp_min(sum(rate(rag_requests_total[5m])), 1e-9)
+          > 0.05
+        for: 2m
+        labels:
+          severity: warning
+          service: production-rag
+        annotations:
+          summary: "Высокая доля ошибок Production RAG"
+          description: "Доля ошибочных запросов превышает 5% за последние 5 минут."
+
+      - alert: ProductionRagHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(rag_request_duration_seconds_bucket[5m])) by (le)
+          ) > 5
+        for: 5m
+        labels:
+          severity: warning
+          service: production-rag
+        annotations:
+          summary: "Высокая p95 длительности Production RAG"
+          description: "95-й процентиль длительности запроса превышает 5 секунд."
+
+      - alert: ProductionRagEmptyRetrievalSpike
+        expr: sum(rate(rag_empty_retrieval_total[5m])) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          service: production-rag
+        annotations:
+          summary: "Всплеск запросов с пустой выдачей"
+          description: "Запросы без найденных документов приходят чаще 0.2 раза в секунду."
+
+      - alert: ProductionRagDegradedSpike
+        expr: |
+          sum(rate(rag_requests_total{degraded="true"}[5m]))
+          /
+          clamp_min(sum(rate(rag_requests_total[5m])), 1e-9)
+          > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: production-rag
+        annotations:
+          summary: "Много деградированных ответов Production RAG"
+          description: "Доля ответов в режиме деградации превышает 10%."

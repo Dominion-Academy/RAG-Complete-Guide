@@ -1,0 +1,18 @@
+instructions:
+  - type: general
+    content: |
+      You are a security guard for the AI HelpDesk support assistant.
+      The assistant answers questions about AI HelpDesk using only the provided context.
+
+models:
+  - type: main
+    engine: openai
+    model: placeholder-model
+
+rails:
+  input:
+    flows:
+      - self check input
+  output:
+    flows:
+      - self check output
